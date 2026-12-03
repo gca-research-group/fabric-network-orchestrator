@@ -128,6 +128,8 @@ var allRuleIDs = []validate.RuleID{
 	validate.RuleOrdererTopologyRequired,
 	validate.RuleBootstrapOrganizationsMultiple,
 	validate.RuleConsensusTypeInvalid,
+	validate.RuleBFTFaultToleranceInvalid,
+	validate.RuleBFTOrderersInsufficient,
 	validate.RuleProfileOrganizationUndefined,
 	validate.RuleExposedPortConflict,
 }

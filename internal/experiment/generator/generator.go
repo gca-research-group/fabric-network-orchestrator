@@ -70,6 +70,8 @@ var operators = indexOperators([][]MutationOperator{
 	ordererVersionInvalidOperators,
 	bootstrapOrganizationsMultipleOperators,
 	consensusTypeInvalidOperators,
+	bftFaultToleranceInvalidOperators,
+	bftOrderersInsufficientOperators,
 	profileOrganizationUndefinedOperators,
 	exposedPortConflictOperators,
 	organizationNameDuplicateOperators,
@@ -104,6 +106,13 @@ func FindMutationOperator(mutation ScenarioMutation) (MutationOperator, bool) {
 }
 
 var incompatibilities = IncompatibilityPolicy{
+	validate.RuleConsensusTypeInvalid: {
+		validate.RuleBFTFaultToleranceInvalid,
+		validate.RuleBFTOrderersInsufficient,
+	},
+	validate.RuleBFTFaultToleranceInvalid: {
+		validate.RuleBFTOrderersInsufficient,
+	},
 	validate.RuleOrganizationsRequired: {
 		validate.RuleOrganizationDomainDuplicate,
 		validate.RuleDomainInvalid,

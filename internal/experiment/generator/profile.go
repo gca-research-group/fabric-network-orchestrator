@@ -1,9 +1,37 @@
 package generator
 
 import (
+	"strconv"
+
 	"github.com/gca-research-group/fabric-network-orchestrator/internal/validate"
 	"github.com/gca-research-group/fabric-network-orchestrator/internal/yaml"
 )
+
+var bftFaultToleranceInvalidOperators = []MutationOperator{{
+	RuleID: validate.RuleBFTFaultToleranceInvalid,
+	Apply:  func(node *yaml.Node) { setBFTFaultTolerance(node, -1) },
+}}
+
+var bftOrderersInsufficientOperators = []MutationOperator{{
+	RuleID: validate.RuleBFTOrderersInsufficient,
+	Apply: func(node *yaml.Node) {
+		ordererCount := 0
+		for _, org := range node.GetValue("organizations").Content {
+			if orderers := (*yaml.Node)(org).GetValue("orderers"); orderers != nil {
+				ordererCount += len(orderers.Content)
+			}
+		}
+		// Requesting tolerance n exceeds the capacity of an n-node topology.
+		setBFTFaultTolerance(node, ordererCount)
+	},
+}}
+
+func setBFTFaultTolerance(node *yaml.Node, tolerance int) {
+	consensus := profile(node, "DefaultProfile").GetOrCreateValue("consensus", yaml.MappingNode())
+	consensus.GetOrCreateValue("type", yaml.ScalarNode("")).SetScalar("BFT", yaml.StringType)
+	bft := consensus.GetOrCreateValue("bft", yaml.MappingNode())
+	bft.GetOrCreateValue("faultTolerance", yaml.ScalarNode("")).SetScalar(strconv.Itoa(tolerance), yaml.IntType)
+}
 
 var consensusTypeInvalidOperators = []MutationOperator{{
 	RuleID: validate.RuleConsensusTypeInvalid,
