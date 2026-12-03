@@ -13,10 +13,7 @@ func setUpDefaultValues(config *Config) {
 	}
 
 	for i := range config.Profiles {
-		profile := &config.Profiles[i]
-		if profile.Consensus.Type == "" {
-			profile.Consensus.Type = "etcdraft"
-		}
+		setUpConsensusDefaults(&config.Profiles[i].Consensus)
 	}
 
 	channelCapability, _ := CapabilityMap[config.Capabilities.Channel]
@@ -83,5 +80,25 @@ func setUpDefaultValues(config *Config) {
 				break
 			}
 		}
+	}
+}
+
+func setUpConsensusDefaults(consensus *spec.Consensus) {
+	if consensus.Type == "" {
+		consensus.Type = "etcdraft"
+	}
+	if consensus.Type == "etcdraft" {
+		consensus.BFT = nil
+	}
+	if consensus.Type == "BFT" {
+		options := spec.BFTOptions{}
+		if consensus.BFT != nil {
+			options = *consensus.BFT
+		}
+		if options.FaultTolerance == nil {
+			faultTolerance := 1
+			options.FaultTolerance = &faultTolerance
+		}
+		consensus.BFT = &options
 	}
 }

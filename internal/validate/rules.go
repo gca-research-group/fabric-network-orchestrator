@@ -46,6 +46,8 @@ const (
 	RuleOrdererTopologyRequired          RuleID = "orderer.topology.required"
 	RuleBootstrapOrganizationsMultiple   RuleID = "organization.bootstrap.multiple"
 	RuleConsensusTypeInvalid             RuleID = "profile.consensus-type.invalid"
+	RuleBFTFaultToleranceInvalid         RuleID = "profile.bft.fault-tolerance.invalid"
+	RuleBFTOrderersInsufficient          RuleID = "profile.bft.orderers.insufficient"
 	RuleProfileOrganizationUndefined     RuleID = "profile.organization.undefined"
 	RuleExposedPortConflict              RuleID = "exposed-port.conflict"
 )

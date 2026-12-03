@@ -46,11 +46,11 @@ func loadConfig(data []byte, extension string) (*Config, error) {
 		return nil, fmt.Errorf("parsing config file: %w", err)
 	}
 
+	setUpDefaultValues(&config)
+
 	if err := validate.Config(config); err != nil {
 		return nil, err
 	}
-
-	setUpDefaultValues(&config)
 
 	return &config, nil
 }

@@ -30,8 +30,10 @@ func ValidateTopologyFn(configuration spec.Config) error {
 	exposedPorts := make(map[int]portOwner)
 	bootstrapCount := 0
 	hasOrderer := false
+	ordererCount := 0
 
 	for _, organization := range configuration.Organizations {
+		ordererCount += len(organization.Orderers)
 		collect(DuplicateOrganizationNameFn(organization, organizationNames))
 		collect(DuplicateOrganizationDomainFn(organization, organizationDomains))
 
@@ -69,6 +71,8 @@ func ValidateTopologyFn(configuration spec.Config) error {
 
 	for _, profile := range configuration.Profiles {
 		collect(InvalidConsensusTypeFn(profile))
+		collect(InvalidBFTFaultToleranceFn(profile))
+		collect(InsufficientBFTOrderersFn(profile, ordererCount))
 		collect(UndefinedProfileOrganizationFn(profile, organizationNames))
 	}
 

@@ -35,6 +35,8 @@ profiles:
       - Org2
     consensus:
       type: BFT
+      bft:
+        faultTolerance: 1
 
   - name: RAFTProfile
     organizations:

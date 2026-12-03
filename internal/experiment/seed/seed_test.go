@@ -37,6 +37,10 @@ func checkFields(t *testing.T, node *yaml.Node, typ reflect.Type, path string) {
 			field := typ.Field(i)
 			name := strings.Split(field.Tag.Get("yaml"), ",")[0]
 			child, ok := fields[name]
+			// Optional settings blocks may be absent, such as BFT on Raft.
+			if !ok && field.Type.Kind() == reflect.Pointer && strings.Contains(field.Tag.Get("yaml"), ",omitempty") {
+				continue
+			}
 			if !ok {
 				t.Errorf("missing %s.%s", path, name)
 				continue

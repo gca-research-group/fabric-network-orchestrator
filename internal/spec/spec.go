@@ -71,7 +71,12 @@ type Channel struct {
 }
 
 type Consensus struct {
-	Type string `yaml:"type" json:"type" toml:"type"`
+	Type string      `yaml:"type" json:"type" toml:"type"`
+	BFT  *BFTOptions `yaml:"bft,omitempty" json:"bft,omitempty" toml:"bft,omitempty"`
+}
+
+type BFTOptions struct {
+	FaultTolerance *int `yaml:"faultTolerance,omitempty" json:"faultTolerance,omitempty" toml:"faultTolerance,omitempty"`
 }
 
 type Profile struct {

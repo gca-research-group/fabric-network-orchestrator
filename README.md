@@ -156,7 +156,7 @@ channels:
 
 ## Validation Constraints
 
-FNO validates specifications before deployment using the following 44 rules. The rule ID is included in each validation error and is also used by the experiment runner to identify the mutation applied to a scenario.
+FNO validates specifications before deployment using the following 47 rules. The rule ID is included in each validation error. See [the validation reference](rules.md) for detailed semantics.
 
 | Area | Rule ID | Constraint |
 | --- | --- | --- |
@@ -190,10 +190,13 @@ FNO validates specifications before deployment using the following 44 rules. The
 | Chaincodes | `chaincode.path.required` | Every chaincode must have a source path. |
 | Chaincodes | `chaincode.version.required` | Every chaincode must have a version. |
 | Chaincodes | `chaincode.name.duplicate` | Chaincode names must be unique within a channel. |
+| Chaincodes | `chaincode.language.unsupported` | Chaincode language must be empty, `golang`, `java`, or `node`. |
 | Profiles | `profile.name.required` | Every profile must have a name. |
 | Profiles | `profile.name.duplicate` | Profile names must be unique. |
 | Profiles | `profile.organizations.required` | Every profile must reference at least one organization. |
 | Profiles | `profile.consensus-type.invalid` | Consensus type must be empty, `etcdraft`, or `BFT`. |
+| Profiles | `profile.bft.fault-tolerance.invalid` | Defaulted BFT tolerance must be nonnegative. |
+| Profiles | `profile.bft.orderers.insufficient` | BFT requires at least `3 * faultTolerance + 1` global orderers. |
 | Profiles | `profile.organization.undefined` | Every organization referenced by a profile must be defined. |
 | Channels | `channel.name.required` | Every channel must have a name. |
 | Channels | `channel.name.invalid` | Channel names must follow Hyperledger Fabric naming restrictions. |
@@ -207,12 +210,23 @@ FNO validates specifications before deployment using the following 44 rules. The
 
 Invalid configurations are rejected before artefacts are generated or infrastructure is provisioned.
 
+BFT profiles can specify their requested Byzantine fault tolerance:
+
+```yaml
+consensus:
+  type: BFT
+  bft:
+    faultTolerance: 1
+```
+
+For BFT, an omitted `bft` block or `faultTolerance` defaults to `1`, requiring at least four orderers. Explicit `0` is preserved and requires at least one. An omitted consensus type defaults to Raft (`etcdraft`); Raft discards supplied BFT options. Existing BFT configurations with fewer than four orderers must explicitly request zero tolerance.
+
 ## Experiment Runner
 
 The developer-only experiment runner is implemented under [`internal/experiment`](./internal/experiment/) and launched from [`cmd/experiment-runner`](./cmd/experiment-runner/):
 
 - `cli` wires the Cobra commands in small modules; the executable entry point only calls `cli.Execute()`.
-- `generator` contains mutation operators for all 44 validation rules. Each operator starts from a valid seed configuration, introduces a targeted fault, and records the expected rule ID. Scenarios combine three compatible rule groups, with at most one mutation selected from each group; structurally incompatible mutations are explicitly excluded.
+- `generator` contains mutation operators for configuration validation rules. Each operator starts from a valid seed configuration, introduces a targeted fault, and records the expected rule ID. Scenarios combine three compatible rule groups, with at most one mutation selected from each group; structurally incompatible mutations are explicitly excluded.
 - `runner` streams the generated manifest, reconstructs each scenario in memory from the embedded seed and recorded mutations, and checks that the reported validation rules include all mutations expected for that scenario.
 
 Run its verification tests with:

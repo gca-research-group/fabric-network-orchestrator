@@ -20,6 +20,7 @@ type CertificateAuthority = spec.CertificateAuthority
 type Organization = spec.Organization
 type Channel = spec.Channel
 type Consensus = spec.Consensus
+type BFTOptions = spec.BFTOptions
 type Profile = spec.Profile
 type Capabilities = spec.Capabilities
 type Language = spec.Language

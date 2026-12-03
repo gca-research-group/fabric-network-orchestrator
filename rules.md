@@ -1,6 +1,6 @@
 # Configuration Validation Reference
 
-This document describes the **45 validation rules** reached by `Config` in `internal/validate/validate.go`, including the rules called through `ValidateTopologyFn`. Rule IDs are defined in `internal/validate/rules.go`.
+This document describes the **47 validation rules** reached by `Config` in `internal/validate/validate.go`, including the rules called through `ValidateTopologyFn`. Rule IDs are defined in `internal/validate/rules.go`.
 
 Validation collects errors and returns them with `errors.Join`; it does not stop at the first failed rule. An empty configuration collection is checked only where a rule below explicitly requires an element.
 
@@ -12,7 +12,7 @@ Validation collects errors and returns them with `errors.Join`; it does not stop
 - Duplicate checks use exact, case-sensitive string equality. Empty values are skipped by duplicate checks except for organization names, whose topology check also detects repeated empty names.
 - `OptionalPort(n)` means `n = 0 ∨ 1 ≤ n ≤ 65535`. Zero represents an unset port.
 - `Capabilities = {"V2_0", "V2_5", "V3_0"}`. Their minimum binary versions are `2.0.0`, `2.5.0`, and `3.0.0`, respectively.
-- Defaults belong to `internal/config/default-values.go`. The rules below describe validation itself, including values accepted when calling `validate.Config` directly.
+- Defaults belong to `internal/config/default-values.go` and are applied before validation when loading configuration. `config.ValidateConfig` applies consensus defaults to a private copy. Direct `validate.Config` calls must supply resolved BFT options; validation does not assign defaults.
 
 ## Network and output (4 rules)
 
@@ -164,7 +164,7 @@ At least one orderer must exist anywhere in the configuration.
 
 **Formal:** `Σ |o.Orderers| ≥ 1`, summed over all configured organizations.
 
-## Profiles (5 rules)
+## Profiles (7 rules)
 
 ### Empty Profile Name (`profile.name.required`)
 
@@ -193,6 +193,20 @@ The consensus type must be empty or exactly one of the supported values. This ru
 Each referenced organization name must exist in the configuration. The helper reports the first undefined reference per profile. Duplicate references are accepted.
 
 **Formal:** `∀ pr ∈ C.Profiles, ∀ name ∈ Organizations(pr), ∃ o ∈ C.Organizations : o.Name = name`.
+
+### Invalid BFT Fault Tolerance (`profile.bft.fault-tolerance.invalid`)
+
+For a BFT profile, `consensus.bft.faultTolerance` must be defined and nonnegative after defaulting. An omitted block or field defaults to `1`; explicit `0` is preserved. An omitted consensus type defaults to `etcdraft`. Raft discards BFT options during normalization and omits them when serialized.
+
+**Formal:** For each BFT profile, `f = pr.Consensus.BFT.FaultTolerance` is defined and `f ≥ 0`.
+
+### Insufficient BFT Orderers (`profile.bft.orderers.insufficient`)
+
+For each BFT profile with a resolved, nonnegative tolerance, the global ordering topology must contain enough nodes to meet that tolerance. Count orderers across all configured organizations, independently of profile application membership. Extra orderers are accepted. Missing or negative tolerance is reported by its own rule.
+
+**Formal:** `n = Σ |o.Orderers| ≥ 3f + 1`.
+
+Thus `f = 0` requires one orderer, `f = 1` requires four, and `f = 2` requires seven. This checks node cardinality, not independent failure domains or consensus/capability compatibility. Existing BFT configurations without a tolerance now require at least four orderers.
 
 ## Channels (5 rules)
 
