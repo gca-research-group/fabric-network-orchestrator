@@ -8,21 +8,32 @@ import (
 
 func (c *Chaincode) Approve() error {
 	ordererAddress, caFile := network.ResolveOrdererTLSConnection(c.config.Organizations)
-	for _, organization := range c.config.Organizations {
-		for _, channel := range c.config.Channels {
+	for _, channel := range c.config.Channels {
+		organizations := c.channelPeerOrganizations(channel)
+		if len(channel.Chaincodes) > 0 && len(organizations) == 0 {
+			return fmt.Errorf("approve chaincodes on channel %s: no participating peers", channel.Name)
+		}
+		for _, organization := range organizations {
 			channelID := network.ResolveChannelID(channel)
 
 			for _, chaincode := range channel.Chaincodes {
 				name := chaincode.Name
-				version := ResolveChaincodeVersion(chaincode)
-				sequence := c.ComputeCurrentApprovedSequence(organization, channelID, name)
+				version := chaincode.Version
+				sequence, err := c.NextApprovalSequence(organization, channelID, name)
+				if err != nil {
+					return fmt.Errorf("prepare chaincode approval: %w", err)
+				}
 				tarfile := ResolveChaincodeTar(chaincode)
 
-				if c.IsChaincodeApproved(organization, channelID, chaincode, version) {
+				approved, err := c.IsChaincodeApproved(organization, channelID, chaincode, version)
+				if err != nil {
+					return fmt.Errorf("chaincode %s organization %s: %w", name, organization.Name, err)
+				}
+				if approved {
 					continue
 				}
 
-				packageId := c.QueryPackageId(organization, tarfile)
+				packageID := c.QueryPackageID(organization, tarfile)
 
 				args := []string{
 					"peer", "lifecycle", "chaincode", "approveformyorg",
@@ -30,7 +41,7 @@ func (c *Chaincode) Approve() error {
 					"--name", name,
 					"--version", version,
 					"--sequence", sequence,
-					"--package-id", packageId,
+					"--package-id", packageID,
 					"--orderer", ordererAddress,
 					"--tls", "--cafile", caFile,
 				}
@@ -47,10 +58,10 @@ func (c *Chaincode) Approve() error {
 					args = append(args, "--collections-config", ResolveCollectionsConfig(chaincode))
 				}
 
-				_, err := c.ExecInTools(organization, args)
+				_, err = c.ExecInTools(organization, args)
 
 				if err != nil {
-					return fmt.Errorf("Error when approving the chaincode %s in the organization %s: %v", chaincode.Name, organization.Name, err)
+					return fmt.Errorf("approve chaincode %s on channel %s in organization %s: %w", chaincode.Name, channelID, organization.Name, err)
 				}
 			}
 		}

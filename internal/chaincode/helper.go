@@ -10,6 +10,7 @@ import (
 
 	"github.com/gca-research-group/fabric-network-orchestrator/internal/compose"
 	"github.com/gca-research-group/fabric-network-orchestrator/internal/config"
+	"github.com/gca-research-group/fabric-network-orchestrator/internal/membership"
 )
 
 func ResolveFilename(chaincode config.Chaincode) string {
@@ -18,7 +19,7 @@ func ResolveFilename(chaincode config.Chaincode) string {
 }
 
 func ResolveLabel(chaincode config.Chaincode) string {
-	return fmt.Sprintf("%[1]s_%[2]s", chaincode.Name, ResolveChaincodeVersion(chaincode))
+	return fmt.Sprintf("%[1]s_%[2]s", chaincode.Name, chaincode.Version)
 }
 
 func ResolveChaincodePath(chaincode config.Chaincode) string {
@@ -33,15 +34,15 @@ func ResolveCollectionsConfig(chaincode config.Chaincode) string {
 	return fmt.Sprintf("%s/%s", ResolveChaincodePath(chaincode), filepath.Base(chaincode.CollectionsConfig))
 }
 
-func (c *Chaincode) QueryPackageId(organization config.Organization, tarfile string) string {
+func (c *Chaincode) QueryPackageID(organization config.Organization, tarfile string) string {
 
 	args := []string{
 		"peer", "lifecycle", "chaincode", "calculatepackageid", tarfile,
 	}
 
-	packageId, _ := c.ExecInTools(organization, args)
+	packageID, _ := c.ExecInTools(organization, args)
 
-	return strings.TrimSpace(string(packageId))
+	return strings.TrimSpace(string(packageID))
 }
 
 func (c *Chaincode) ChaincodeFileExists(organization config.Organization, tarfile string) bool {
@@ -54,8 +55,17 @@ func (c *Chaincode) ChaincodeFileExists(organization config.Organization, tarfil
 	return err == nil
 }
 
-func (c *Chaincode) IsChaincodeApproved(organization config.Organization, channelID string, chaincode config.Chaincode, version string) bool {
-	sequence := strconv.Itoa(c.QueryCurrentApprovedSequence(organization, channelID, chaincode.Name))
+func (c *Chaincode) IsChaincodeApproved(organization config.Organization, channelID string, chaincode config.Chaincode, version string) (bool, error) {
+	approvedSequence, err := c.QueryCurrentApprovedSequence(organization, channelID, chaincode.Name)
+	if err != nil {
+		return false, err
+	}
+	// No approved definition exists on first deployment. Fabric lifecycle
+	// definitions start at sequence 1; readiness rejects sequence 0 in the CLI.
+	if approvedSequence == 0 {
+		approvedSequence = 1
+	}
+	sequence := strconv.Itoa(approvedSequence)
 
 	args := []string{"peer", "lifecycle", "chaincode", "checkcommitreadiness",
 		"-C", channelID,
@@ -96,19 +106,23 @@ func (c *Chaincode) IsChaincodeApproved(organization config.Organization, channe
 				output, err = c.ExecInTools(organization, args)
 
 				if err != nil {
-					panic(err)
+					return false, fmt.Errorf("check commit readiness on channel %s: %w", channelID, err)
 				}
 			}
 		}
 	}
 
+	if err != nil {
+		return false, fmt.Errorf("check commit readiness on channel %s: %w", channelID, err)
+	}
 	var result map[string]map[string]bool
-	json.Unmarshal(output, &result)
-
-	return result["approvals"][config.ResolveOrganizationMSPID(organization)]
+	if err := json.Unmarshal(output, &result); err != nil {
+		return false, fmt.Errorf("decode commit readiness on channel %s: %w", channelID, err)
+	}
+	return result["approvals"][membership.ApplicationMSPID(organization)], nil
 }
 
-func (c *Chaincode) IsChaincodeCommitted(organization config.Organization, channelID string, name string, version string) bool {
+func (c *Chaincode) IsChaincodeCommitted(organization config.Organization, channelID string, name string, version string) (bool, error) {
 	args := []string{
 		"peer", "lifecycle", "chaincode", "querycommitted", "--channelID", channelID, "--name", name, "--output", "json",
 	}
@@ -123,35 +137,24 @@ func (c *Chaincode) IsChaincodeCommitted(organization config.Organization, chann
 
 	json.Unmarshal(output, &result)
 
-	currentApprovedSequence := c.QueryCurrentApprovedSequence(organization, channelID, name)
+	currentApprovedSequence, err := c.QueryCurrentApprovedSequence(organization, channelID, name)
+	if err != nil {
+		return false, err
+	}
 
-	isApproved := result.Approvals[config.ResolveOrganizationMSPID(organization)]
+	isApproved := result.Approvals[membership.ApplicationMSPID(organization)]
 	isVersionUpToDate := result.Version == version
 	isSequenceUpToDate := result.Sequence == currentApprovedSequence
 
-	return isApproved && isVersionUpToDate && isSequenceUpToDate
+	return isApproved && isVersionUpToDate && isSequenceUpToDate, nil
 }
 
-func (c *Chaincode) QueryCurrentApprovedSequence(organization config.Organization, channelID string, name string) int {
-	args := []string{
-		"peer", "lifecycle", "chaincode", "queryapproved", "--channelID", channelID, "--name", name, "--output", "json",
+func (c *Chaincode) NextApprovalSequence(organization config.Organization, channelID string, name string) (string, error) {
+	sequence, err := c.QueryCurrentApprovedSequence(organization, channelID, name)
+	if err != nil {
+		return "", err
 	}
-
-	output, _ := c.ExecInTools(organization, args)
-
-	var result struct {
-		Sequence int `json:"sequence"`
-	}
-
-	json.Unmarshal(output, &result)
-
-	return result.Sequence
-}
-
-func (c *Chaincode) ComputeCurrentApprovedSequence(organization config.Organization, channelID string, name string) string {
-	sequence := c.QueryCurrentApprovedSequence(organization, channelID, name)
-
-	return strconv.Itoa(sequence + 1)
+	return strconv.Itoa(sequence + 1), nil
 }
 
 func (c *Chaincode) QueryCurrentCommittedSequence(organization config.Organization, channelID string, name string) int {
@@ -182,9 +185,9 @@ func (c *Chaincode) QueryInstalled(organization config.Organization) string {
 }
 
 func (c *Chaincode) IsChaincodeInstalled(organization config.Organization, tarfile string) bool {
-	packageId := c.QueryPackageId(organization, tarfile)
+	packageID := c.QueryPackageID(organization, tarfile)
 	installed := c.QueryInstalled(organization)
-	return strings.Contains(installed, packageId)
+	return strings.Contains(installed, packageID)
 }
 
 func (c *Chaincode) ExecInTools(organization config.Organization, args []string) ([]byte, error) {
@@ -197,12 +200,19 @@ func (c *Chaincode) ExecInTools(organization config.Organization, args []string)
 	return c.executor.OutputCommand("docker", append(baseArgs, args...)...)
 }
 
-func ResolveChaincodeVersion(chaincode config.Chaincode) string {
-	version := chaincode.Version
-
-	if version == "" {
-		version = "1.0"
+// channelPeerOrganizations selects operational targets from existing profile membership.
+func (c *Chaincode) channelPeerOrganizations(channel config.Channel) []config.Organization {
+	var result []config.Organization
+	for _, profile := range c.config.Profiles {
+		if profile.Name != channel.Profile {
+			continue
+		}
+		for _, organization := range membership.ApplicationOrganizations(*c.config, profile) {
+			if len(organization.Peers) > 0 {
+				result = append(result, organization)
+			}
+		}
+		break
 	}
-
-	return version
+	return result
 }

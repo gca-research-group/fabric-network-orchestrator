@@ -4,7 +4,7 @@ import (
 	"fmt"
 
 	"github.com/gca-research-group/fabric-network-orchestrator/internal/config"
-	"github.com/gca-research-group/fabric-network-orchestrator/internal/constants"
+	"github.com/gca-research-group/fabric-network-orchestrator/internal/membership"
 	"github.com/gca-research-group/fabric-network-orchestrator/internal/yaml"
 )
 
@@ -23,50 +23,39 @@ func NewBuilder(config *config.Config) *Builder {
 }
 
 func (c *Builder) BuildOrganizations() {
-	for _, organization := range c.config.Organizations {
-		if len(organization.Orderers) > 0 {
-			ordererAddresses := []string{}
-			for _, orderer := range organization.Orderers {
-				ordererAddresses = append(ordererAddresses, fmt.Sprintf("%s.%s:%d", orderer.Subdomain, organization.Domain, orderer.Port))
-			}
-
-			organizationName := fmt.Sprintf("%sOrderer", organization.Name)
-			mspID := config.ResolveOrdererMSPID(organization)
-			org := NewOrdererOrganization(organizationName, organization.Domain, mspID, ordererAddresses).
-				WithDefaultOrdererPolicies(mspID)
-
-			c.ordererOrgs = append(c.ordererOrgs, org.Build())
-			c.ordererAliases = append(c.ordererAliases, yaml.AliasNode(organizationName, org.Build()))
-
-			c.ordererAddresses = append(c.ordererAddresses, ordererAddresses...)
+	for _, organization := range membership.OrdererOrganizations(*c.config) {
+		ordererAddresses := []string{}
+		for _, orderer := range organization.Orderers {
+			ordererAddresses = append(ordererAddresses, fmt.Sprintf("%s.%s:%d", orderer.Subdomain, organization.Domain, orderer.Port))
 		}
+
+		organizationName := fmt.Sprintf("%sOrderer", organization.Name)
+		mspID := membership.OrdererMSPID(organization)
+		org := NewOrdererOrganization(organizationName, organization.Domain, mspID, ordererAddresses).
+			WithPolicies(organization.Policies.Orderer)
+
+		c.ordererOrgs = append(c.ordererOrgs, org.Build())
+		c.ordererAliases = append(c.ordererAliases, yaml.AliasNode(organizationName, org.Build()))
+
+		c.ordererAddresses = append(c.ordererAddresses, ordererAddresses...)
 	}
 
 	for _, organization := range c.config.Organizations {
-		mspID := config.ResolveOrganizationMSPID(organization)
+		mspID := membership.ApplicationMSPID(organization)
 
 		var anchorPeerHost string
 		var anchorPeerPort int
 
-		for i, peer := range organization.Peers {
+		for _, peer := range organization.Peers {
 			if peer.IsAnchor {
 				anchorPeerHost = fmt.Sprintf("%s.%s", peer.Subdomain, organization.Domain)
 				anchorPeerPort = peer.Port
 			}
-
-			if anchorPeerHost == "" && i == 0 {
-				anchorPeerHost = fmt.Sprintf("%s.%s", peer.Subdomain, organization.Domain)
-				anchorPeerPort = constants.DEFAULT_PEER_PORT
-			}
-		}
-
-		if anchorPeerPort == 0 {
-			anchorPeerPort = constants.DEFAULT_PEER_PORT
 		}
 
 		org := NewApplicationOrganization(organization.Name, organization.Domain, mspID, c.ordererAddresses, c.config.Capabilities).
 			WithAnchorPeer(anchorPeerHost, anchorPeerPort).
-			WithDefaultApplicationPolicies(mspID)
+			WithPolicies(organization.Policies.Application)
 
 		c.appOrgs = append(c.appOrgs, org.Build())
 		c.appAliases[organization.Name] = yaml.AliasNode(organization.Name, org.Build())
@@ -82,18 +71,16 @@ func (c *Builder) Build() (*yaml.Node, error) {
 
 	var appAliases []*yaml.Node
 
-	for _, alias := range c.appAliases {
-		appAliases = append(appAliases, alias)
+	for _, organization := range c.config.Organizations {
+		appAliases = append(appAliases, c.appAliases[organization.Name])
 	}
 
 	application := NewApplication().
-		WithPolicies().
 		WithCapabilities(appCapVal).
 		WithOrganizations(appAliases).
 		WithAnchor(ApplicationDefaultsKey)
 
 	channel := NewChannel().
-		WithPolicies().
 		WithCapabilities(chCapVal).
 		WithAnchor(ChannelDefaultsKey)
 
@@ -102,13 +89,12 @@ func (c *Builder) Build() (*yaml.Node, error) {
 	orderer := NewOrderer(c.config.Capabilities).
 		WithAddresses(c.ordererAddresses, c.config.Capabilities).
 		WithCapabilities(ordCapVal).
-		WithPolicies().
 		WithOrganizations(c.ordererAliases)
 
 	for _, profile := range c.config.Profiles {
 		var appAliases []*yaml.Node
-		for _, organization := range profile.Organizations {
-			appAliases = append(appAliases, c.appAliases[organization])
+		for _, organization := range membership.ApplicationOrganizations(*c.config, profile) {
+			appAliases = append(appAliases, c.appAliases[organization.Name])
 		}
 
 		currentProfile := NewProfile(profile, c.config.Organizations, orderer, application, channel, appAliases, appCapVal).Build()

@@ -16,6 +16,21 @@ type imageExecutor struct {
 	err      error
 }
 
+func TestExplicitFabricImageTagsPreserved(t *testing.T) {
+	for _, version := range []string{"2.5", "2.5.15", "3.1.4"} {
+		peerTag := version
+		if version == "2.5" {
+			peerTag = "2.5.0"
+		}
+		if got := ResolvePeerImage(config.Peer{Version: version}); got != "hyperledger/fabric-peer:"+peerTag {
+			t.Fatalf("peer image %q: %s", version, got)
+		}
+		if got := ResolveOrdererImage(config.Orderer{Version: version}); got != "hyperledger/fabric-orderer:"+version {
+			t.Fatalf("orderer image %q: %s", version, got)
+		}
+	}
+}
+
 func (e *imageExecutor) ExecCommand(name string, args ...string) error {
 	_, err := e.OutputCommand(name, args...)
 	return err

@@ -2,6 +2,7 @@ package configtx
 
 import (
 	"fmt"
+	"github.com/gca-research-group/fabric-network-orchestrator/internal/spec"
 
 	"github.com/gca-research-group/fabric-network-orchestrator/internal/config"
 	"github.com/gca-research-group/fabric-network-orchestrator/internal/network"
@@ -65,26 +66,8 @@ func (on *OrganizationNode) WithAnchorPeer(host string, port int) *OrganizationN
 	return on
 }
 
-func (on *OrganizationNode) WithDefaultApplicationPolicies(mspID string) *OrganizationNode {
-	policies := yaml.MappingNode(
-		yaml.ScalarNode(ReadersKey), NewMemberPolicy(mspID),
-		yaml.ScalarNode(WritersKey), NewMemberPolicy(mspID),
-		yaml.ScalarNode(AdminsKey), NewAdminPolicy(mspID),
-		yaml.ScalarNode(EndorsementKey), NewPeerPolicy(mspID),
-	)
-
-	on.GetOrCreateValue(PoliciesKey, policies)
-	return on
-}
-
-func (on *OrganizationNode) WithDefaultOrdererPolicies(mspID string) *OrganizationNode {
-	policies := yaml.MappingNode(
-		yaml.ScalarNode(ReadersKey), NewMemberPolicy(mspID),
-		yaml.ScalarNode(WritersKey), NewMemberPolicy(mspID),
-		yaml.ScalarNode(AdminsKey), NewAdminPolicy(mspID),
-	)
-
-	on.GetOrCreateValue(PoliciesKey, policies)
+func (on *OrganizationNode) WithPolicies(policies spec.Policies) *OrganizationNode {
+	on.GetOrCreateValue(PoliciesKey, policiesNode(policies))
 	return on
 }
 

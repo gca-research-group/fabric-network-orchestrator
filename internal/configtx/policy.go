@@ -1,46 +1,25 @@
 package configtx
 
 import (
-	"fmt"
+	"sort"
 
+	"github.com/gca-research-group/fabric-network-orchestrator/internal/spec"
 	"github.com/gca-research-group/fabric-network-orchestrator/internal/yaml"
 )
 
-type Policy struct {
-	Qualifier string
-	Rule      string
-}
-
-func NewSignaturePolicy(mspID string, role string) *yaml.Node {
-	return yaml.MappingNode(
-		yaml.ScalarNode(TypeKey),
-		yaml.ScalarNode(SignatureKey),
-		yaml.ScalarNode(RuleKey),
-		yaml.ScalarNode(fmt.Sprintf("OR('%s.%s')", mspID, role)).WithDoubleQuotedStyle(),
-	)
-}
-
-func NewImplicitMetaPolicy(policy Policy) *yaml.Node {
-	if policy.Qualifier == "" {
-		policy.Qualifier = "ANY"
+func policiesNode(policies spec.Policies) *yaml.Node {
+	names := make([]string, 0, len(policies))
+	for name := range policies {
+		names = append(names, name)
 	}
-
-	return yaml.MappingNode(
-		yaml.ScalarNode(TypeKey),
-		yaml.ScalarNode(ImplicitMetaKey),
-		yaml.ScalarNode(RuleKey),
-		yaml.ScalarNode(fmt.Sprintf("%s %s", policy.Qualifier, policy.Rule)).WithDoubleQuotedStyle(),
-	)
-}
-
-func NewMemberPolicy(mspID string) *yaml.Node {
-	return NewSignaturePolicy(mspID, memberKey)
-}
-
-func NewPeerPolicy(mspID string) *yaml.Node {
-	return NewSignaturePolicy(mspID, peerKey)
-}
-
-func NewAdminPolicy(mspID string) *yaml.Node {
-	return NewSignaturePolicy(mspID, adminKey)
+	sort.Strings(names)
+	var nodes []*yaml.Node
+	for _, name := range names {
+		policy := policies[name]
+		nodes = append(nodes, yaml.ScalarNode(name), yaml.MappingNode(
+			yaml.ScalarNode(TypeKey), yaml.ScalarNode(string(policy.Type)),
+			yaml.ScalarNode(RuleKey), yaml.ScalarNode(policy.Rule).WithDoubleQuotedStyle(),
+		))
+	}
+	return yaml.MappingNode(nodes...)
 }

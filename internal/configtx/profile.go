@@ -7,6 +7,7 @@ import (
 
 	"github.com/gca-research-group/fabric-network-orchestrator/internal/config"
 	"github.com/gca-research-group/fabric-network-orchestrator/internal/constants"
+	"github.com/gca-research-group/fabric-network-orchestrator/internal/membership"
 	"github.com/gca-research-group/fabric-network-orchestrator/internal/network"
 	"github.com/gca-research-group/fabric-network-orchestrator/internal/yaml"
 )
@@ -25,11 +26,12 @@ func NewProfile(
 	appCapability *yaml.Node,
 ) *ProfileNode {
 	ordererSettings := []*yaml.Node{
+		yaml.ScalarNode(PoliciesKey), policiesNode(profile.Policies.Orderer),
 		yaml.ScalarNode("<<"),
 		yaml.AliasNode(OrdererDefaultsKey, orderer.WithAnchor(OrdererDefaultsKey)),
 	}
 
-	if strings.ToLower(profile.Consensus.Type) == strings.ToLower(etcdraftKey) {
+	if strings.EqualFold(profile.Consensus.Type, etcdraftKey) {
 		ordererSettings = append(ordererSettings, yaml.ScalarNode(OrdererTypeKey), yaml.ScalarNode(etcdraftKey))
 		ordererSettings = append(ordererSettings, BuildRaft(organizations)...)
 	} else {
@@ -41,6 +43,7 @@ func NewProfile(
 		yaml.MappingNode(
 			yaml.ScalarNode("<<"),
 			yaml.AliasNode(ChannelDefaultsKey, channelDefaults),
+			yaml.ScalarNode(PoliciesKey), policiesNode(profile.Policies.Channel),
 			yaml.ScalarNode(OrdererKey),
 			yaml.MappingNode(
 				ordererSettings...,
@@ -50,6 +53,7 @@ func NewProfile(
 			yaml.MappingNode(
 				yaml.ScalarNode("<<"),
 				yaml.AliasNode(ApplicationDefaultsKey, applicationDefaults),
+				yaml.ScalarNode(PoliciesKey), policiesNode(profile.Policies.Application),
 				yaml.ScalarNode(OrganizationsKey),
 				yaml.SequenceNode(applicationOrganizations...),
 				yaml.ScalarNode(CapabilitiesKey),
@@ -69,7 +73,7 @@ func BuildSmartBFT(organizations []config.Organization) []*yaml.Node {
 
 	for _, organization := range organizations {
 		for index, orderer := range organization.Orderers {
-			mspID := config.ResolveOrdererMSPID(organization)
+			mspID := membership.OrdererMSPID(organization)
 			nodes = append(nodes,
 				yaml.MappingNode(
 					yaml.ScalarNode(IDKey),

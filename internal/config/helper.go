@@ -1,17 +1,7 @@
 package config
 
-import "fmt"
-
-func ResolveOrganizationMSPID(organization Organization) string {
-	return fmt.Sprintf("%sMSP", organization.Name)
-}
-
-func ResolveOrdererMSPID(organization Organization) string {
-	return fmt.Sprintf("%sOrdererMSP", organization.Name)
-}
-
 func ResolveChaincodes(config Config) []Chaincode {
-	items := ChaincodesMap(config)
+	items := ChaincodesByName(config)
 	chaincodes := make([]Chaincode, 0, len(items))
 
 	for _, chaincode := range items {
@@ -21,7 +11,7 @@ func ResolveChaincodes(config Config) []Chaincode {
 	return chaincodes
 }
 
-func ChaincodesMap(config Config) map[string]Chaincode {
+func ChaincodesByName(config Config) map[string]Chaincode {
 	chaincodes := make(map[string]Chaincode)
 
 	for _, channel := range config.Channels {
@@ -35,7 +25,7 @@ func ChaincodesMap(config Config) map[string]Chaincode {
 	return chaincodes
 }
 
-func ProfilesMap(config Config) map[string]Profile {
+func ProfilesByName(config Config) map[string]Profile {
 	profiles := make(map[string]Profile)
 
 	for _, profile := range config.Profiles {

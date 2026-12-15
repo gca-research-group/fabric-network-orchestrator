@@ -154,6 +154,9 @@ channels:
     profile: DefaultProfile
 ```
 
+For organisation and profile policies, see the [policy configuration reference](docs/policies.md)
+and [complete policy example](samples/network-with-policies.yml).
+
 ## Validation Constraints
 
 FNO validates specifications before deployment using the following 47 rules. The rule ID is included in each validation error. See [the validation reference](rules.md) for detailed semantics.

@@ -1,0 +1,79 @@
+output: output/network-with-policies
+network: network-with-policies
+
+capabilities:
+  channel: V2_0
+  orderer: V2_0
+  application: V2_5
+
+organizations:
+  - name: Org1
+    domain: org1.network-with-policies.com
+    policies:
+      application:
+        Admins:
+          type: Signature
+          rule: "OR('Org1MSP.admin')"
+        Endorsement:
+          type: Signature
+          rule: "OR('Org1MSP.peer')"
+      orderer:
+        Admins:
+          type: Signature
+          rule: "OR('Org1OrdererMSP.admin')"
+    orderers:
+      - name: Orderer
+        subdomain: orderer
+    peers:
+      - name: Peer0
+        subdomain: peer0
+
+  - name: Org2
+    domain: org2.network-with-policies.com
+    policies:
+      application:
+        Admins:
+          type: Signature
+          rule: "OR('Org2MSP.admin')"
+        Endorsement:
+          type: Signature
+          rule: "OR('Org2MSP.peer')"
+    peers:
+      - name: Peer0
+        subdomain: peer0
+
+profiles:
+  - name: DefaultProfile
+    organizations: [Org1, Org2]
+    policies:
+      channel:
+        Admins:
+          type: ImplicitMeta
+          rule: "MAJORITY Admins"
+      application:
+        Admins:
+          type: ImplicitMeta
+          rule: "ALL Admins"
+        LifecycleEndorsement:
+          type: ImplicitMeta
+          rule: "MAJORITY Endorsement"
+        Endorsement:
+          type: ImplicitMeta
+          rule: "ALL Endorsement"
+        JointApproval:
+          type: Signature
+          rule: "AND('Org1MSP.peer', 'Org2MSP.peer')"
+      orderer:
+        Admins:
+          type: ImplicitMeta
+          rule: "MAJORITY Admins"
+
+channels:
+  - name: defaultchannel
+    profile: DefaultProfile
+    chaincodes:
+      - name: Asset
+        version: "1.0"
+        path: samples/chaincodes/go/asset-go
+        # Both organisations must endorse transactions for this chaincode.
+        channelConfigPolicy: /Channel/Application/JointApproval

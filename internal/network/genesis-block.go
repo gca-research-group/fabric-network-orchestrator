@@ -44,7 +44,7 @@ func (f *Network) GenerateGenesisBlock() error {
 
 func (f *Network) FetchGenesisBlock() error {
 	ordererAddress, caFile := ResolveOrdererTLSConnection(f.config.Organizations)
-	profilesMap := config.ProfilesMap(f.config)
+	profilesMap := config.ProfilesByName(f.config)
 
 	for _, organization := range f.config.Organizations {
 		if organization.Bootstrap {

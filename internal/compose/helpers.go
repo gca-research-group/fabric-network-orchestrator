@@ -10,36 +10,15 @@ import (
 	mapset "github.com/deckarep/golang-set/v2"
 	"github.com/docker/docker/client"
 	"github.com/gca-research-group/fabric-network-orchestrator/internal/config"
-	"github.com/gca-research-group/fabric-network-orchestrator/internal/constants"
 	"github.com/gca-research-group/fabric-network-orchestrator/internal/executor"
 	"github.com/gca-research-group/fabric-network-orchestrator/internal/spec"
 )
 
-func ResolvePeerPort(port int) int {
-	if port == 0 {
-		return constants.DEFAULT_PEER_PORT
-	}
-
-	return port
-}
-
-func ResolveOrdererPort(port int) int {
-	if port == 0 {
-		return constants.DEFAULT_ORDERER_PORT
-	}
-
-	return port
-}
-
-func ResolvePeerVersion(version string) string {
-	if version == "" {
-		return constants.DEFAULT_FABRIC_VERSION
-	}
-
+// peerImageTag preserves two-part Fabric image tag formatting without defaulting.
+func peerImageTag(version string) string {
 	if len(strings.Split(version, ".")) == 2 {
-		return fmt.Sprintf("%s.0", version)
+		return version + ".0"
 	}
-
 	return version
 }
 
@@ -57,28 +36,8 @@ func ResolveOrdererDomain(subdomain string, domain string) string {
 	return fmt.Sprintf("%s.%s", subdomain, domain)
 }
 
-func ResolveOrdererVersion(version string) string {
-	if version == "" {
-		return constants.DEFAULT_FABRIC_VERSION
-	}
-
-	if len(strings.Split(version, ".")) == 2 {
-		return fmt.Sprintf("%s.0", version)
-	}
-
-	return version
-}
-
 func ResolveCertificateAuthorityDomain(domain string) string {
 	return fmt.Sprintf("ca.%s", domain)
-}
-
-func ResolveCertificateAuthorityVersion(version string) string {
-	if version == "" {
-		return "latest"
-	}
-
-	return version
 }
 
 func ResolveCertificateAuthorityImage(certificateAuthority config.CertificateAuthority) string {
@@ -86,11 +45,11 @@ func ResolveCertificateAuthorityImage(certificateAuthority config.CertificateAut
 }
 
 func ResolvePeerImage(peer config.Peer) string {
-	return fmt.Sprintf("hyperledger/fabric-peer:%s", ResolvePeerVersion(peer.Version))
+	return fmt.Sprintf("hyperledger/fabric-peer:%s", peerImageTag(peer.Version))
 }
 
 func ResolveChaincodeCompilerImage(peer config.Peer) string {
-	peerVersion := ResolvePeerVersion(peer.Version)
+	peerVersion := peerImageTag(peer.Version)
 
 	parts := strings.Split(peerVersion, ".")
 
@@ -114,17 +73,9 @@ func ResolveToolsImage(capabilities config.Capabilities) string {
 		return "ghcr.io/gca-research-group/fabric-tools:3.1.4"
 	}
 
-	version := ResolvePeerVersion(config.DefaultVersionByCapability[capabilities.Application])
+	version := config.DefaultVersionByCapability[capabilities.Application]
 
 	return fmt.Sprintf("hyperledger/fabric-tools:%s", version)
-}
-
-func ResolveDockerNetworkName(network string) string {
-	if network == "" {
-		return constants.DEFAULT_NETWORK
-	}
-
-	return network
 }
 
 func IsDockerRunning() bool {

@@ -104,7 +104,7 @@ func (w *Workflows) StartNetwork(cfg *config.Config) error {
 }
 
 func (w *Workflows) StopNetwork(cfg *config.Config) error {
-	name := compose.ResolveDockerNetworkName(cfg.Network)
+	name := cfg.Network
 	if err := compose.RemoveContainersInNetwork(name, w.executor); err != nil {
 		return fmt.Errorf("stop network: %w", err)
 	}

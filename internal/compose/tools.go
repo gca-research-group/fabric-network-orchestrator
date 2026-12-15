@@ -6,6 +6,7 @@ import (
 
 	"github.com/gca-research-group/fabric-network-orchestrator/internal/config"
 	"github.com/gca-research-group/fabric-network-orchestrator/internal/constants"
+	"github.com/gca-research-group/fabric-network-orchestrator/internal/membership"
 	"github.com/gca-research-group/fabric-network-orchestrator/internal/yaml"
 )
 
@@ -17,7 +18,7 @@ type ToolsNode struct {
 func NewTools(currentOrganization config.Organization, organizations []config.Organization, chaincodes []config.Chaincode, network string, capabilities config.Capabilities) *ToolsNode {
 	name := currentOrganization.Name
 	domain := currentOrganization.Domain
-	mspID := config.ResolveOrganizationMSPID(currentOrganization)
+	mspID := membership.ApplicationMSPID(currentOrganization)
 
 	volumes := []*yaml.Node{
 		yaml.ScalarNode(fmt.Sprintf("./configtx.yml:%s/configtx.yml", constants.DEFAULT_FABRIC_DIRECTORY)),
@@ -77,7 +78,7 @@ func NewTools(currentOrganization config.Organization, organizations []config.Or
 		}
 	}
 
-	corePeerPort := ResolvePeerPort(currentOrganization.Peers[corePeerHostIndex].Port)
+	corePeerPort := currentOrganization.Peers[corePeerHostIndex].Port
 	corePeerSubdomain := currentOrganization.Peers[corePeerHostIndex].Subdomain
 
 	corePeerHost := fmt.Sprintf("%s.%s:%d", corePeerSubdomain, currentOrganization.Domain, corePeerPort)

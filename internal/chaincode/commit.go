@@ -9,19 +9,45 @@ import (
 
 func (c *Chaincode) Commit() error {
 	ordererAddress, caFile := network.ResolveOrdererTLSConnection(c.config.Organizations)
-	organization := c.config.Organizations[0]
 
 	for _, channel := range c.config.Channels {
 		channelID := network.ResolveChannelID(channel)
-		for _, chaincode := range channel.Chaincodes {
-			version := ResolveChaincodeVersion(chaincode)
-			sequence := c.QueryCurrentApprovedSequence(organization, channelID, chaincode.Name)
 
-			if c.IsChaincodeCommitted(organization, channelID, chaincode.Name, version) {
+		if len(channel.Chaincodes) == 0 {
+			continue
+		}
+
+		organizations := c.channelPeerOrganizations(channel)
+
+		if len(organizations) == 0 {
+			return fmt.Errorf("commit chaincodes on channel %s: no participating peers", channelID)
+		}
+
+		organization := organizations[0]
+
+		for _, chaincode := range channel.Chaincodes {
+			version := chaincode.Version
+			sequence, err := c.QueryCurrentApprovedSequence(organization, channelID, chaincode.Name)
+
+			if err != nil {
+				return fmt.Errorf("prepare chaincode commit: %w", err)
+			}
+
+			if sequence == 0 {
+				return fmt.Errorf("commit chaincode %s on channel %s: no approved definition for organization %s", chaincode.Name, channelID, organization.Name)
+			}
+
+			committed, err := c.IsChaincodeCommitted(organization, channelID, chaincode.Name, version)
+
+			if err != nil {
+				return err
+			}
+
+			if committed {
 				continue
 			}
 
-			peers := network.ResolvePeersTLSConnection(c.config.Organizations)
+			peers := network.ResolvePeersTLSConnection(organizations)
 
 			args := []string{
 				"peer", "lifecycle", "chaincode", "commit",
@@ -49,10 +75,10 @@ func (c *Chaincode) Commit() error {
 				args = append(args, []string{"--peerAddresses", peer[0], "--tlsRootCertFiles", peer[1]}...)
 			}
 
-			_, err := c.ExecInTools(organization, args)
+			_, err = c.ExecInTools(organization, args)
 
 			if err != nil {
-				return fmt.Errorf("Error when committing the chaincode %s in the organization %s: %v", chaincode.Name, organization.Name, err)
+				return fmt.Errorf("commit chaincode %s on channel %s in organization %s: %w", chaincode.Name, channelID, organization.Name, err)
 			}
 		}
 	}

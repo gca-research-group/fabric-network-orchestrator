@@ -33,7 +33,10 @@ func loadConfig(data []byte, extension string) (*Config, error) {
 
 	switch extension {
 	case ".json":
-		err = json.Unmarshal(data, &config)
+		err = rejectDuplicateJSONPolicies(data)
+		if err == nil {
+			err = json.Unmarshal(data, &config)
+		}
 	case ".yml", ".yaml":
 		err = yaml.Unmarshal(data, &config)
 	case ".toml":

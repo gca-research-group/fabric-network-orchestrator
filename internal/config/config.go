@@ -26,3 +26,13 @@ type Capabilities = spec.Capabilities
 type Language = spec.Language
 type Chaincode = spec.Chaincode
 type Config = spec.Config
+type PolicyType = spec.PolicyType
+type Policy = spec.Policy
+type Policies = spec.Policies
+type OrganizationPolicies = spec.OrganizationPolicies
+type ProfilePolicies = spec.ProfilePolicies
+
+const (
+	Signature    = spec.Signature
+	ImplicitMeta = spec.ImplicitMeta
+)

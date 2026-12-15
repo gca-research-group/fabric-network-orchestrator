@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/gca-research-group/fabric-network-orchestrator/internal/compose"
 	"github.com/gca-research-group/fabric-network-orchestrator/internal/config"
 	"github.com/gca-research-group/fabric-network-orchestrator/internal/constants"
 )
@@ -35,7 +34,7 @@ func ResolvePeersTLSConnection(organizations []config.Organization) [][2]string 
 
 	for _, organization := range organizations {
 		for _, peer := range organization.Peers {
-			address := fmt.Sprintf("%s.%s:%d", peer.Subdomain, organization.Domain, compose.ResolvePeerPort(peer.Port))
+			address := fmt.Sprintf("%s.%s:%d", peer.Subdomain, organization.Domain, peer.Port)
 			caFile := fmt.Sprintf("%[1]s/%[2]s/peerOrganizations/%[2]s/peers/%[3]s.%[2]s/tls/ca.crt", constants.DEFAULT_FABRIC_DIRECTORY, organization.Domain, peer.Subdomain)
 			data = append(data, [2]string{address, caFile})
 		}

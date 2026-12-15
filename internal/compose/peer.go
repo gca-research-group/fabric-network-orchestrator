@@ -4,6 +4,7 @@ import (
 	"fmt"
 
 	"github.com/gca-research-group/fabric-network-orchestrator/internal/config"
+	"github.com/gca-research-group/fabric-network-orchestrator/internal/membership"
 	"github.com/gca-research-group/fabric-network-orchestrator/internal/yaml"
 )
 
@@ -23,7 +24,7 @@ func NewPeer(
 
 	domain := currentOrganization.Domain
 	peerDomain := ResolvePeerDomain(peer.Subdomain, domain)
-	peerPort := ResolvePeerPort(peer.Port)
+	peerPort := peer.Port
 
 	node := yaml.MappingNode(
 		yaml.ScalarNode("container_name"),
@@ -32,7 +33,7 @@ func NewPeer(
 		yaml.ScalarNode(ResolvePeerImage(peer)),
 		yaml.ScalarNode("environment"),
 		yaml.SequenceNode(
-			yaml.ScalarNode(fmt.Sprintf("CORE_PEER_LOCALMSPID=%s", config.ResolveOrganizationMSPID(currentOrganization))),
+			yaml.ScalarNode(fmt.Sprintf("CORE_PEER_LOCALMSPID=%s", membership.ApplicationMSPID(currentOrganization))),
 			yaml.ScalarNode(fmt.Sprintf("CORE_PEER_ID=%s", peerDomain)),
 			yaml.ScalarNode(fmt.Sprintf("CORE_PEER_ADDRESS=%s:%d", peerDomain, peerPort)),
 			yaml.ScalarNode(fmt.Sprintf("CORE_PEER_LISTENADDRESS=0.0.0.0:%d", peerPort)),
@@ -79,7 +80,7 @@ func (pn *PeerNode) ExposePort() *PeerNode {
 		return pn
 	}
 
-	pn.GetOrCreateValue("ports", yaml.SequenceNode(yaml.ScalarNode(fmt.Sprintf("%d:%d", pn.peer.ExposePort, ResolvePeerPort(pn.peer.Port)))))
+	pn.GetOrCreateValue("ports", yaml.SequenceNode(yaml.ScalarNode(fmt.Sprintf("%d:%d", pn.peer.ExposePort, pn.peer.Port))))
 
 	return pn
 }

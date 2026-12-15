@@ -199,7 +199,7 @@ func TestGenerateArtifactsMatchesGoldenFiles(t *testing.T) {
 }
 
 func artifactTestConfig(output string) config.Config {
-	return config.Config{
+	cfg := config.Config{
 		Output: output, Network: "example",
 		Capabilities: config.Capabilities{Channel: "V2_0", Orderer: "V2_0", Application: "V2_0"},
 		Organizations: []config.Organization{{
@@ -211,4 +211,6 @@ func artifactTestConfig(output string) config.Config {
 		Profiles: []config.Profile{{Name: "Default", Organizations: []string{"Org1"}, Consensus: config.Consensus{Type: "etcdraft"}}},
 		Channels: []config.Channel{{Name: "defaultchannel", Profile: "Default"}},
 	}
+	config.ApplyDefaults(&cfg)
+	return cfg
 }

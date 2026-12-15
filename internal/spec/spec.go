@@ -55,6 +55,7 @@ type CertificateAuthority struct {
 }
 
 type Organization struct {
+	Policies             OrganizationPolicies `yaml:"policies,omitempty" json:"policies,omitempty" toml:"policies,omitempty"`
 	Name                 string               `yaml:"name" json:"name" toml:"name"`
 	Domain               string               `yaml:"domain" json:"domain" toml:"domain"`
 	Peers                []Peer               `yaml:"peers" json:"peers" toml:"peers"`
@@ -80,9 +81,10 @@ type BFTOptions struct {
 }
 
 type Profile struct {
-	Name          string    `yaml:"name" json:"name" toml:"name"`
-	Organizations []string  `yaml:"organizations" json:"organizations" toml:"organizations"`
-	Consensus     Consensus `yaml:"consensus" json:"consensus" toml:"consensus"`
+	Policies      ProfilePolicies `yaml:"policies,omitempty" json:"policies,omitempty" toml:"policies,omitempty"`
+	Name          string          `yaml:"name" json:"name" toml:"name"`
+	Organizations []string        `yaml:"organizations" json:"organizations" toml:"organizations"`
+	Consensus     Consensus       `yaml:"consensus" json:"consensus" toml:"consensus"`
 }
 
 type Capabilities struct {

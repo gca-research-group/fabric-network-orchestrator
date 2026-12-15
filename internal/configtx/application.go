@@ -10,18 +10,6 @@ func NewApplication() *ApplicationNode {
 	return &ApplicationNode{yaml.MappingNode()}
 }
 
-func (an *ApplicationNode) WithPolicies() *ApplicationNode {
-	an.GetOrCreateValue(PoliciesKey, yaml.MappingNode(
-		yaml.ScalarNode(LifecycleEndorsementKey), NewImplicitMetaPolicy(Policy{Rule: EndorsementKey, Qualifier: MAJORITYKey}),
-		yaml.ScalarNode(EndorsementKey), NewImplicitMetaPolicy(Policy{Rule: EndorsementKey, Qualifier: MAJORITYKey}),
-		yaml.ScalarNode(AdminsKey), NewImplicitMetaPolicy(Policy{Rule: AdminsKey, Qualifier: MAJORITYKey}),
-		yaml.ScalarNode(ReadersKey), NewImplicitMetaPolicy(Policy{Rule: ReadersKey}),
-		yaml.ScalarNode(WritersKey), NewImplicitMetaPolicy(Policy{Rule: WritersKey}),
-	))
-
-	return an
-}
-
 func (on *ApplicationNode) WithCapabilities(node *yaml.Node) *ApplicationNode {
 	on.GetOrCreateValue(CapabilitiesKey,
 		yaml.MappingNode(

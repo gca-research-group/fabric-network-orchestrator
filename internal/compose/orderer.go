@@ -4,6 +4,7 @@ import (
 	"fmt"
 
 	"github.com/gca-research-group/fabric-network-orchestrator/internal/config"
+	"github.com/gca-research-group/fabric-network-orchestrator/internal/membership"
 	"github.com/gca-research-group/fabric-network-orchestrator/internal/yaml"
 )
 
@@ -23,7 +24,7 @@ func NewOrderer(orderer config.Orderer, currentOrganization config.Organization,
 		yaml.ScalarNode("ORDERER_GENERAL_LOGLEVEL=INFO"),
 		yaml.ScalarNode("ORDERER_GENERAL_LISTENADDRESS=0.0.0.0"),
 		yaml.ScalarNode("ORDERER_GENERAL_BOOTSTRAPMETHOD=none"),
-		yaml.ScalarNode(fmt.Sprintf("ORDERER_GENERAL_LOCALMSPID=%s", config.ResolveOrdererMSPID(currentOrganization))),
+		yaml.ScalarNode(fmt.Sprintf("ORDERER_GENERAL_LOCALMSPID=%s", membership.OrdererMSPID(currentOrganization))),
 		yaml.ScalarNode("ORDERER_GENERAL_LOCALMSPDIR=/var/hyperledger/orderer/msp"),
 		yaml.ScalarNode("ORDERER_GENERAL_TLS_ENABLED=true"),
 		yaml.ScalarNode("ORDERER_GENERAL_TLS_PRIVATEKEY=/var/hyperledger/orderer/tls/server.key"),
@@ -87,7 +88,7 @@ func (o *OrdererNode) ExposePort() *OrdererNode {
 	ordererDomain := ResolveOrdererDomain(o.orderer.Subdomain, o.domain)
 
 	node := o.GetValue(ordererDomain)
-	node.GetOrCreateValue("ports", yaml.SequenceNode(yaml.ScalarNode(fmt.Sprintf("%d:%d", o.orderer.ExposePort, ResolveOrdererPort(o.orderer.Port)))))
+	node.GetOrCreateValue("ports", yaml.SequenceNode(yaml.ScalarNode(fmt.Sprintf("%d:%d", o.orderer.ExposePort, o.orderer.Port))))
 
 	return o
 }

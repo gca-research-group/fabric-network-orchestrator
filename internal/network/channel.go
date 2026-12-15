@@ -48,7 +48,7 @@ func (f *Network) JoinOrdererToTheChannel() error {
 }
 
 func (f *Network) JoinPeersToTheChannels() error {
-	profilesMap := config.ProfilesMap(f.config)
+	profilesMap := config.ProfilesByName(f.config)
 
 	for _, organization := range f.config.Organizations {
 
@@ -69,7 +69,7 @@ func (f *Network) JoinPeersToTheChannels() error {
 			block := fmt.Sprintf("%s/channels/%s.block", constants.DEFAULT_FABRIC_DIRECTORY, ResolveChannelID(channel))
 
 			for _, peer := range organization.Peers {
-				peerPort := compose.ResolvePeerPort(peer.Port)
+				peerPort := peer.Port
 
 				tlsCertFile := fmt.Sprintf("%[1]s/%[2]s/peerOrganizations/peers/%[3]s.%[2]s/tls/server.crt", constants.DEFAULT_FABRIC_DIRECTORY, organization.Domain, peer.Subdomain)
 				tlsKeyFile := fmt.Sprintf("%[1]s/%[2]s/peerOrganizations/peers/%[3]s.%[2]s/tls/server.key", constants.DEFAULT_FABRIC_DIRECTORY, organization.Domain, peer.Subdomain)

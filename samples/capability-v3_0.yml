@@ -1,5 +1,5 @@
-output: output/capability-v3_0
-network: capability-v3_0
+output: output/capability-v3-0
+network: capability-v3-0
 
 capabilities:
   channel: V3_0
@@ -8,7 +8,7 @@ capabilities:
 
 organizations:
   - name: Org1
-    domain: org1.capability-v3_0.com
+    domain: org1.capability-v3-0.com
     orderers:
       - name: Orderer
         subdomain: orderer
@@ -17,7 +17,7 @@ organizations:
         subdomain: peer0
 
   - name: Org2
-    domain: org2.capability-v3_0.com
+    domain: org2.capability-v3-0.com
     peers:
       - name: Peer0
         subdomain: peer0

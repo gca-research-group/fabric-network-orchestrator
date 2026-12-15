@@ -13,15 +13,15 @@ Organizations:
     OrdererEndpoints:
       - orderer.org1.example.org:7050
     Policies:
+      Admins:
+        Type: Signature
+        Rule: "OR('Org1OrdererMSP.admin')"
       Readers:
         Type: Signature
         Rule: "OR('Org1OrdererMSP.member')"
       Writers:
         Type: Signature
         Rule: "OR('Org1OrdererMSP.member')"
-      Admins:
-        Type: Signature
-        Rule: "OR('Org1OrdererMSP.admin')"
   - &Org1
     Name: Org1
     ID: Org1MSP
@@ -30,76 +30,60 @@ Organizations:
       - Host: peer0.org1.example.org
         Port: 7051
     Policies:
-      Readers:
-        Type: Signature
-        Rule: "OR('Org1MSP.member')"
-      Writers:
-        Type: Signature
-        Rule: "OR('Org1MSP.member')"
       Admins:
         Type: Signature
         Rule: "OR('Org1MSP.admin')"
       Endorsement:
         Type: Signature
         Rule: "OR('Org1MSP.peer')"
+      Readers:
+        Type: Signature
+        Rule: "OR('Org1MSP.member')"
+      Writers:
+        Type: Signature
+        Rule: "OR('Org1MSP.member')"
 Orderer: &OrdererDefaults
   Addresses:
     - orderer.org1.example.org:7050
   Capabilities:
     <<: *OrdererCapabilities
-  Policies:
-    Readers:
-      Type: ImplicitMeta
-      Rule: "ANY Readers"
-    Writers:
-      Type: ImplicitMeta
-      Rule: "ANY Writers"
-    Admins:
-      Type: ImplicitMeta
-      Rule: "ANY Admins"
-    BlockValidation:
-      Type: ImplicitMeta
-      Rule: "ANY Writers"
   Organizations:
     - *Org1Orderer
 Application: &ApplicationDefaults
-  Policies:
-    LifecycleEndorsement:
-      Type: ImplicitMeta
-      Rule: "ANY Endorsement"
-    Endorsement:
-      Type: ImplicitMeta
-      Rule: "ANY Endorsement"
-    Admins:
-      Type: ImplicitMeta
-      Rule: "ANY Admins"
-    Readers:
-      Type: ImplicitMeta
-      Rule: "ANY Readers"
-    Writers:
-      Type: ImplicitMeta
-      Rule: "ANY Writers"
   Capabilities:
     <<: *ApplicationCapabilities
   Organizations:
     - *Org1
 Channel: &ChannelDefaults
-  Policies:
-    Readers:
-      Type: ImplicitMeta
-      Rule: "ANY Readers"
-    Writers:
-      Type: ImplicitMeta
-      Rule: "ANY Writers"
-    Admins:
-      Type: ImplicitMeta
-      Rule: "ANY Admins"
   Capabilities:
     <<: *ChannelCapabilities
 Profiles:
   Default:
     <<: *ChannelDefaults
+    Policies:
+      Admins:
+        Type: ImplicitMeta
+        Rule: "ANY Admins"
+      Readers:
+        Type: ImplicitMeta
+        Rule: "ANY Readers"
+      Writers:
+        Type: ImplicitMeta
+        Rule: "ANY Writers"
     Orderer:
+      Policies:
+        Admins:
+          Type: ImplicitMeta
+          Rule: "ANY Admins"
+        BlockValidation:
+          Type: ImplicitMeta
+          Rule: "ANY Writers"
+        Readers:
+          Type: ImplicitMeta
+          Rule: "ANY Readers"
+        Writers:
+          Type: ImplicitMeta
+          Rule: "ANY Writers"
       <<: *OrdererDefaults
       OrdererType: etcdraft
       BatchTimeout: 2s
@@ -115,6 +99,22 @@ Profiles:
             ServerTLSCert: ./org1.example.org/ordererOrganizations/org1.example.org/orderers/orderer.org1.example.org/tls/server.crt
     Application:
       <<: *ApplicationDefaults
+      Policies:
+        Admins:
+          Type: ImplicitMeta
+          Rule: "ANY Admins"
+        Endorsement:
+          Type: ImplicitMeta
+          Rule: "ANY Endorsement"
+        LifecycleEndorsement:
+          Type: ImplicitMeta
+          Rule: "ANY Endorsement"
+        Readers:
+          Type: ImplicitMeta
+          Rule: "ANY Readers"
+        Writers:
+          Type: ImplicitMeta
+          Rule: "ANY Writers"
       Organizations:
         - *Org1
       Capabilities:

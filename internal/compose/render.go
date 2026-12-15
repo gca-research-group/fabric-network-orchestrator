@@ -12,7 +12,6 @@ type Renderer struct {
 }
 
 func NewRenderer(config *config.Config) *Renderer {
-	config.Network = ResolveDockerNetworkName(config.Network)
 
 	return &Renderer{
 		config: config,
@@ -96,7 +95,7 @@ func (r *Renderer) RenderPeers(organization config.Organization) error {
 
 		gossipPeer := organization.Peers[gossipPeerIndex]
 
-		gossipPeerPort := ResolvePeerPort(gossipPeer.Port)
+		gossipPeerPort := gossipPeer.Port
 
 		corePeerGossipBootstrap := fmt.Sprintf("%s.%s:%d", gossipPeer.Subdomain, organization.Domain, gossipPeerPort)
 

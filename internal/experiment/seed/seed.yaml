@@ -8,6 +8,9 @@ capabilities:
   application: V2_5
 organizations:
   - name: Org1
+    policies:
+      application: {}
+      orderer: {}
     domain: org1.example.com
     users: 1
     bootstrap: true
@@ -28,6 +31,9 @@ organizations:
         version: "2.5.15"
         isAnchor: true
   - name: Org2
+    policies:
+      application: {}
+      orderer: {}
     domain: org2.example.com
     users: 1
     bootstrap: false
@@ -43,6 +49,9 @@ organizations:
         version: "2.5.15"
         isAnchor: true
   - name: Org3
+    policies:
+      application: {}
+      orderer: {}
     domain: org3.example.com
     users: 1
     bootstrap: false
@@ -59,6 +68,10 @@ organizations:
         isAnchor: true
 profiles:
   - name: DefaultProfile
+    policies:
+      channel: {}
+      application: {}
+      orderer: {}
     organizations: 
       - Org1
       - Org2

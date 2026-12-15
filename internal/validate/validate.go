@@ -70,6 +70,7 @@ func Config(configuration spec.Config) error {
 	collect(UnsupportedApplicationCapabilityFn(configuration))
 	collect(UnsupportedOrdererCapabilityFn(configuration))
 	collect(ValidateTopologyFn(configuration))
+	collect(ValidatePolicies(configuration))
 
 	return errors.Join(validationErrors...)
 }
