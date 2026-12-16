@@ -22,9 +22,13 @@ func policyOperator(rule validate.RuleID, owner func(*yaml.Node) *yaml.Node, sco
 	}}
 }
 
-func policyOrganization(node *yaml.Node) *yaml.Node      { return organization(node, "Org1") }
-func policyProfile(node *yaml.Node) *yaml.Node           { return profile(node, "DefaultProfile") }
-func nonOrderingOrganization(node *yaml.Node) *yaml.Node { return organization(node, "Org2") }
+func policyOrganization(node *yaml.Node) *yaml.Node { return organization(node, "Org1") }
+func policyProfile(node *yaml.Node) *yaml.Node      { return profile(node, "DefaultProfile") }
+func nonOrderingOrganization(node *yaml.Node) *yaml.Node {
+	org := organization(node, "Org2")
+	org.GetOrCreateValue("orderers", yaml.SequenceNode()).Content = nil
+	return org
+}
 
 var policyOperators = [][]MutationOperator{
 	{policyOperator(validate.RulePolicyNameInvalid, policyOrganization, "application", "Bad/Name", "Signature", "OR('Org1MSP.admin')"),
@@ -32,11 +36,15 @@ var policyOperators = [][]MutationOperator{
 		policyNameVariant("reserved dot name", "."),
 		policyNameVariant("reserved parent name", ".."),
 		policyNameVariant("name exceeds 249 characters", strings.Repeat("a", 250)),
+		policyNameVariant("whitespace-only policy name", " "),
 	},
-	{policyOperator(validate.RulePolicyTypeRequired, policyOrganization, "application", "MissingType", "", "OR('Org1MSP.admin')")},
-	{policyOperator(validate.RulePolicyTypeInvalid, policyOrganization, "application", "InvalidType", "Unknown", "OR('Org1MSP.admin')")},
+
+	{policyOperator(validate.RulePolicyTypeInvalid, policyOrganization, "application", "InvalidType", "Unknown", "OR('Org1MSP.admin')"),
+		namedPolicyVariant(validate.RulePolicyTypeInvalid, "empty policy type", policyOrganization, "application", "MissingType", "", "OR('Org1MSP.admin')"),
+		namedPolicyVariant(validate.RulePolicyTypeInvalid, "whitespace-only policy type", policyOrganization, "application", "MissingType", " ", "OR('Org1MSP.admin')"),
+	},
 	{policyOperator(validate.RulePolicyTypeUnsupported, policyOrganization, "application", "UnsupportedType", "ImplicitMeta", "ANY Readers")},
-	{policyOperator(validate.RulePolicyRuleRequired, policyOrganization, "application", "MissingRule", "Signature", " ")},
+
 	{
 		policyOperator(validate.RulePolicyRuleInvalid, policyOrganization, "application", "InvalidRule", "Signature", "OR('Org1MSP.admin'"),
 		policyOperator(validate.RulePolicyRuleInvalid, policyProfile, "channel", "InvalidRule", "ImplicitMeta", "QUORUM Readers"),
@@ -47,6 +55,8 @@ var policyOperators = [][]MutationOperator{
 		implicitMetaVariant("extra operand", "ANY Readers extra"),
 		implicitMetaVariant("repeated separator", "ANY  Readers"),
 		implicitMetaVariant("invalid subordinate name", "ANY Bad/Name"),
+		namedPolicyVariant(validate.RulePolicyRuleInvalid, "whitespace-only policy rule", policyOrganization, "application", "MissingRule", "Signature", " "),
+		namedPolicyVariant(validate.RulePolicyRuleInvalid, "empty policy rule", policyOrganization, "application", "MissingRule", "Signature", ""),
 	},
 	{policyOperator(validate.RulePolicyMSPUndefined, policyOrganization, "application", "UndefinedMSP", "Signature", "OR('MissingMSP.admin')")},
 	{policyOperator(validate.RulePolicyMSPOutOfScope, policyOrganization, "application", "OutsideMSP", "Signature", "OR('Org2MSP.admin')"),
@@ -63,7 +73,7 @@ var policyOperators = [][]MutationOperator{
 			policyOperator(validate.RulePolicySubPolicyUndefined, policyProfile, "channel", "MissingChild", "ImplicitMeta", "ANY GrandchildOnly").Apply(node)
 		}},
 	},
-	{policyOperator(validate.RuleOrganizationOrdererPoliciesInvalid, nonOrderingOrganization, "orderer", "NoOrderingMembership", "Signature", "OR('Org2MSP.admin')")},
+	{policyOperator(validate.RuleOrganizationOrdererPoliciesInvalid, nonOrderingOrganization, "orderer", "NoOrderingMembership", "Signature", "OR('Org2OrdererMSP.admin')")},
 }
 
 func namedPolicyVariant(rule validate.RuleID, description string, owner func(*yaml.Node) *yaml.Node, scope, name, policyType, expression string) MutationOperator {

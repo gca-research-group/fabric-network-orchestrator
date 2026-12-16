@@ -16,6 +16,7 @@ var chaincodeNameRequiredOperators = []MutationOperator{
 			chaincode(node, "defaultchannel", "Asset").GetValue("name").SetScalar("", yaml.StringType)
 		},
 	},
+	scalarVariant(validate.RuleChaincodeNameRequired, "whitespace-only value", " ", yaml.StringType, func(n *yaml.Node) *yaml.Node { return chaincode(n, "defaultchannel", "Asset").GetValue("name") }),
 }
 
 var chaincodePathRequiredOperators = []MutationOperator{{
@@ -23,18 +24,22 @@ var chaincodePathRequiredOperators = []MutationOperator{{
 	Apply: func(node *yaml.Node) {
 		chaincode(node, "defaultchannel", "Asset").GetValue("path").SetScalar("", yaml.StringType)
 	},
-}}
+},
+	scalarVariant(validate.RuleChaincodePathRequired, "whitespace-only value", " ", yaml.StringType, func(n *yaml.Node) *yaml.Node { return chaincode(n, "defaultchannel", "Asset").GetValue("path") }),
+}
 
 var chaincodeVersionRequiredOperators = []MutationOperator{{
 	RuleID: validate.RuleChaincodeVersionRequired,
 	Apply: func(node *yaml.Node) {
 		chaincode(node, "defaultchannel", "Asset").GetValue("version").SetScalar("", yaml.StringType)
 	},
-}}
+},
+	scalarVariant(validate.RuleChaincodeVersionRequired, "whitespace-only value", " ", yaml.StringType, func(n *yaml.Node) *yaml.Node { return chaincode(n, "defaultchannel", "Asset").GetValue("version") }),
+}
 
 var chaincodeLanguageUnsupportedOperators = []MutationOperator{{
 	RuleID: validate.RuleChaincodeLanguageUnsupported,
 	Apply: func(node *yaml.Node) {
-		chaincode(node, "defaultchannel", "Asset").GetValue("language").GetValue("name").SetScalar("python", yaml.StringType)
+		chaincode(node, "defaultchannel", "Asset").GetOrCreateValue("language", yaml.MappingNode()).GetOrCreateValue("name", yaml.ScalarNode("")).SetScalar("python", yaml.StringType)
 	},
 }}

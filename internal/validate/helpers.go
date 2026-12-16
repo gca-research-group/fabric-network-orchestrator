@@ -1,5 +1,7 @@
 package validate
 
+import "strings"
+
 func validOptionalTCPPort(port int) bool { return port == 0 || port >= 1 && port <= 65535 }
 
 func validationError(id RuleID, rule, detail string) error {
@@ -7,7 +9,7 @@ func validationError(id RuleID, rule, detail string) error {
 }
 
 func duplicateValue(value string, seen map[string]struct{}, id RuleID, rule, detail string) error {
-	if value == "" {
+	if strings.TrimSpace(value) == "" {
 		return nil
 	}
 	if _, exists := seen[value]; exists {

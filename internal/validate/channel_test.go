@@ -14,11 +14,6 @@ func TestInvalidChannelNameFn(t *testing.T) {
 	assertNoError(t, InvalidChannelNameFn(spec.Channel{Name: "my-channel.1"}))
 }
 
-func TestEmptyChannelNameFn(t *testing.T) {
-	assertValidationError(t, EmptyChannelNameFn(spec.Channel{}), RuleChannelNameRequired, "Empty Channel Name", "channel name cannot be empty")
-	assertNoError(t, EmptyChannelNameFn(spec.Channel{Name: "mychannel"}))
-}
-
 func TestEmptyChannelProfileFn(t *testing.T) {
 	channel := spec.Channel{Name: "mychannel"}
 	assertValidationError(t, EmptyChannelProfileFn(channel), RuleChannelProfileRequired, "Empty Channel Profile", "channel mychannel must reference a profile")

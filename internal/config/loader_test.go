@@ -100,7 +100,7 @@ func TestInvalidConfigurations(t *testing.T) {
 			modify: func(c *Config) {
 				c.Organizations[0].Domain = ""
 			},
-			expectError: formatError("organization.domain.required", "Empty Organization Domain", "domain of the organization index 0 is undefined"),
+			expectError: formatError("domain.invalid", "Invalid Domain", "invalid organization domain: "),
 		},
 		{
 			name: "CA expose port negative",
@@ -190,7 +190,7 @@ func TestInvalidConfigurations(t *testing.T) {
 			modify: func(c *Config) {
 				c.Channels[0].Name = ""
 			},
-			expectError: formatError("channel.name.required", "Empty Channel Name", "channel name cannot be empty"),
+			expectError: formatError("channel.name.invalid", "Invalid Channel Name", "invalid channel name:  (must be lowercase alphanumeric, start with a letter, and contain only '.', '-', or alphanumeric characters, max 249 characters)"),
 		},
 		{
 			name: "Channel profile empty",
@@ -284,7 +284,7 @@ func TestInvalidConfigurations(t *testing.T) {
 					{Name: "Org2", Domain: "org2.sample.com", Bootstrap: true},
 				}
 			},
-			expectError: formatError("organization.bootstrap.multiple", "Multiple Bootstrap Orgs", "exactly one bootstrap organization must be defined"),
+			expectError: formatError("organization.bootstrap.multiple", "Multiple Bootstrap Orgs", "at most one bootstrap organization may be defined"),
 		},
 		{
 			name: "Invalid consensus type",

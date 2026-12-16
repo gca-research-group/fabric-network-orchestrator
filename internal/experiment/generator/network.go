@@ -8,9 +8,9 @@ import (
 var networkNameInvalidOperators = []MutationOperator{
 	{RuleID: validate.RuleNetworkNameInvalid, Apply: func(n *yaml.Node) { n.GetValue("network").SetScalar("bad network", yaml.StringType) }},
 	scalarVariant(validate.RuleNetworkNameInvalid, "invalid initial character", "_network", yaml.StringType, func(n *yaml.Node) *yaml.Node { return n.GetValue("network") }),
+	{RuleID: validate.RuleNetworkNameInvalid, Description: "empty network name", Apply: func(n *yaml.Node) { n.GetValue("network").SetScalar("", yaml.StringType) }},
+	scalarVariant(validate.RuleNetworkNameInvalid, "whitespace-only value", " ", yaml.StringType, func(n *yaml.Node) *yaml.Node { return n.GetValue("network") }),
 }
-
-var networkNameRequiredOperators = []MutationOperator{{RuleID: validate.RuleNetworkNameRequired, Apply: func(n *yaml.Node) { n.GetValue("network").SetScalar("", yaml.StringType) }}}
 
 var outputDirectoryOperators = []MutationOperator{
 	{

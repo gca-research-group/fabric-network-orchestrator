@@ -17,7 +17,9 @@ var peerNameDuplicateOperators = []MutationOperator{{RuleID: validate.RulePeerNa
 var peerNameRequiredOperators = []MutationOperator{{
 	RuleID: validate.RulePeerNameRequired,
 	Apply:  func(node *yaml.Node) { peer(node, "Org1", "Peer0").GetValue("name").SetScalar("", yaml.StringType) },
-}}
+},
+	scalarVariant(validate.RulePeerNameRequired, "whitespace-only value", " ", yaml.StringType, func(n *yaml.Node) *yaml.Node { return peer(n, "Org1", "Peer0").GetValue("name") }),
+}
 
 var peerSubdomainDuplicateOperators = []MutationOperator{{RuleID: validate.RulePeerSubdomainDuplicate, Apply: func(n *yaml.Node) {
 	peers := organization(n, "Org1").GetValue("peers")
@@ -32,11 +34,20 @@ var peerSubdomainRequiredOperators = []MutationOperator{{
 	Apply: func(node *yaml.Node) {
 		peer(node, "Org1", "Peer0").GetValue("subdomain").SetScalar("", yaml.StringType)
 	},
-}}
+},
+	scalarVariant(validate.RulePeerSubdomainRequired, "whitespace-only value", " ", yaml.StringType, func(n *yaml.Node) *yaml.Node { return peer(n, "Org1", "Peer0").GetValue("subdomain") }),
+}
 
 var peerVersionInvalidOperators = []MutationOperator{{
 	RuleID: validate.RulePeerVersionInvalid,
 	Apply: func(node *yaml.Node) {
 		peer(node, "Org1", "Peer0").GetOrCreateValue("version", yaml.ScalarNode("")).SetScalar("1.4.0", yaml.StringType)
 	},
-}}
+},
+	scalarVariant(validate.RulePeerVersionInvalid, "malformed numeric component", "999oops", yaml.StringType, func(n *yaml.Node) *yaml.Node {
+		return peer(n, "Org1", "Peer0").GetOrCreateValue("version", yaml.ScalarNode(""))
+	}),
+	scalarVariant(validate.RulePeerVersionInvalid, "too many version components", "3.0.0.1", yaml.StringType, func(n *yaml.Node) *yaml.Node {
+		return peer(n, "Org1", "Peer0").GetOrCreateValue("version", yaml.ScalarNode(""))
+	}),
+}

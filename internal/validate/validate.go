@@ -15,13 +15,11 @@ func Config(configuration spec.Config) error {
 	}
 
 	collect(InvalidOutputDirectoryNameFn(configuration))
-	collect(EmptyNetworkNameFn(configuration))
 	collect(InvalidNetworkNameFn(configuration))
 	collect(NoOrganizationFn(configuration))
 
 	for i, organization := range configuration.Organizations {
 		collect(EmptyOrganizationNameFn(organization, i))
-		collect(EmptyOrganizationDomainFn(organization, i))
 		collect(InvalidDomainFn(organization))
 		collect(InvalidOrganizationUsersFn(organization))
 		collect(InvalidCertificateAuthorityPortFn(organization))
@@ -50,7 +48,6 @@ func Config(configuration spec.Config) error {
 
 	channelNames := make(map[string]struct{})
 	for _, channel := range configuration.Channels {
-		collect(EmptyChannelNameFn(channel))
 		collect(EmptyChannelProfileFn(channel))
 		collect(InvalidChannelNameFn(channel))
 		collect(DuplicateChannelNameFn(channel, channelNames))

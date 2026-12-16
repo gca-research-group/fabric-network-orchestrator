@@ -591,16 +591,16 @@ func combinationRuleIDs(combination []MutationOperator) []validate.RuleID {
 	return rules
 }
 
-func TestOrganizationsRequiredExcludesOrganizationDomainRequired(t *testing.T) {
+func TestOrganizationsRequiredExcludesDomainInvalid(t *testing.T) {
 	err := WalkCombinations(operators, DefaultMutationCount, incompatibilities, func(combination []MutationOperator) error {
 		hasOrganizationsRequired := false
-		hasOrganizationDomainRequired := false
+		hasDomainInvalid := false
 		for _, operator := range combination {
 			hasOrganizationsRequired = hasOrganizationsRequired || operator.RuleID == validate.RuleOrganizationsRequired
-			hasOrganizationDomainRequired = hasOrganizationDomainRequired || operator.RuleID == validate.RuleOrganizationDomainRequired
+			hasDomainInvalid = hasDomainInvalid || operator.RuleID == validate.RuleDomainInvalid
 		}
-		if hasOrganizationsRequired && hasOrganizationDomainRequired {
-			return errors.New("generated organizations.required with organization.domain.required")
+		if hasOrganizationsRequired && hasDomainInvalid {
+			return errors.New("generated organizations.required with domain.invalid")
 		}
 		return nil
 	})

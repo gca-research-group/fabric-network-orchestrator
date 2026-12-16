@@ -3,6 +3,7 @@ package validate
 import (
 	"fmt"
 	"github.com/gca-research-group/fabric-network-orchestrator/internal/spec"
+	"strings"
 )
 
 func DuplicateChaincodeNameFn(c spec.Chaincode, channel string, seen map[string]struct{}) error {
@@ -10,7 +11,7 @@ func DuplicateChaincodeNameFn(c spec.Chaincode, channel string, seen map[string]
 }
 
 func EmptyChaincodeNameFn(chaincode spec.Chaincode, index int) error {
-	if chaincode.Name == "" {
+	if strings.TrimSpace(chaincode.Name) == "" {
 		return &ValidationError{
 			RuleID: RuleChaincodeNameRequired,
 			Rule:   "Empty Chaincode Name",
@@ -22,7 +23,7 @@ func EmptyChaincodeNameFn(chaincode spec.Chaincode, index int) error {
 }
 
 func EmptyChaincodePathFn(chaincode spec.Chaincode, index int) error {
-	if chaincode.Path == "" {
+	if strings.TrimSpace(chaincode.Path) == "" {
 		return &ValidationError{RuleID: RuleChaincodePathRequired, Rule: "Empty Chaincode Path", Detail: fmt.Sprintf("path of the chaincode %d is empty", index)}
 	}
 
@@ -30,7 +31,7 @@ func EmptyChaincodePathFn(chaincode spec.Chaincode, index int) error {
 }
 
 func EmptyChaincodeVersionFn(chaincode spec.Chaincode, index int) error {
-	if chaincode.Version == "" {
+	if strings.TrimSpace(chaincode.Version) == "" {
 		return &ValidationError{
 			RuleID: RuleChaincodeVersionRequired,
 			Rule:   "Empty Chaincode Version",

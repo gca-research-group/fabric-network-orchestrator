@@ -3,6 +3,7 @@ package validate
 import (
 	"fmt"
 	"github.com/gca-research-group/fabric-network-orchestrator/internal/spec"
+	"strings"
 )
 
 func DuplicateOrdererNameFn(o spec.Orderer, org string, seen map[string]struct{}) error {
@@ -10,7 +11,7 @@ func DuplicateOrdererNameFn(o spec.Orderer, org string, seen map[string]struct{}
 }
 
 func EmptyOrdererNameFn(orderer spec.Orderer, index int, organizationName string) error {
-	if orderer.Name == "" {
+	if strings.TrimSpace(orderer.Name) == "" {
 		return &ValidationError{
 			RuleID: RuleOrdererNameRequired,
 			Rule:   "Empty Orderer Name",
@@ -22,7 +23,7 @@ func EmptyOrdererNameFn(orderer spec.Orderer, index int, organizationName string
 }
 
 func EmptyOrdererSubdomainFn(orderer spec.Orderer, organizationName string) error {
-	if orderer.Subdomain == "" {
+	if strings.TrimSpace(orderer.Subdomain) == "" {
 		return &ValidationError{
 			RuleID: RuleOrdererSubdomainRequired,
 			Rule:   "Empty Orderer Subdomain",

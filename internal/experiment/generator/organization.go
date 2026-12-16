@@ -32,17 +32,18 @@ var domainInvalidOperators = []MutationOperator{
 	domainVariant("label ends with hyphen", "org-.example.com"),
 	domainVariant("empty label", "org..example.com"),
 	domainVariant("label exceeds 63 characters", strings.Repeat("a", 64)+".example.com"),
+	{
+		RuleID:      validate.RuleDomainInvalid,
+		Description: "empty domain",
+		Apply:       func(node *yaml.Node) { organization(node, "Org1").GetValue("domain").SetScalar("", yaml.StringType) },
+	},
+	scalarVariant(validate.RuleDomainInvalid, "whitespace-only value", " ", yaml.StringType, func(n *yaml.Node) *yaml.Node { return organization(n, "Org1").GetValue("domain") }),
 }
 
 var organizationDomainDuplicateOperators = []MutationOperator{{RuleID: validate.RuleOrganizationDomainDuplicate, Apply: func(n *yaml.Node) {
 	org1Domain := organization(n, "Org1").GetValue("domain")
 	organization(n, "Org2").GetValue("domain").SetScalar(org1Domain.Value, yaml.StringType)
 }}}
-
-var organizationDomainRequiredOperators = []MutationOperator{{
-	RuleID: validate.RuleOrganizationDomainRequired,
-	Apply:  func(node *yaml.Node) { organization(node, "Org1").GetValue("domain").SetScalar("", yaml.StringType) },
-}}
 
 var organizationNameDuplicateOperators = []MutationOperator{{
 	RuleID: validate.RuleOrganizationNameDuplicate,
@@ -52,7 +53,9 @@ var organizationNameDuplicateOperators = []MutationOperator{{
 var organizationNameRequiredOperators = []MutationOperator{{
 	RuleID: validate.RuleOrganizationNameRequired,
 	Apply:  func(node *yaml.Node) { organization(node, "Org1").GetValue("name").SetScalar("", yaml.StringType) },
-}}
+},
+	scalarVariant(validate.RuleOrganizationNameRequired, "whitespace-only value", " ", yaml.StringType, func(n *yaml.Node) *yaml.Node { return organization(n, "Org1").GetValue("name") }),
+}
 
 var organizationUsersInvalidOperators = []MutationOperator{{RuleID: validate.RuleOrganizationUsersInvalid, Apply: func(n *yaml.Node) {
 	organization(n, "Org1").GetOrCreateValue("users", yaml.ScalarNode("0")).SetScalar("-1", yaml.IntType)

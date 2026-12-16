@@ -67,7 +67,7 @@ func TestIncompletePolicyDoesNotInheritType(t *testing.T) {
 	cfg.Profiles[0].Policies.Application = spec.Policies{"Admins": {Rule: "ALL Admins"}}
 	data, _ := yaml.Marshal(cfg)
 	_, err := LoadConfigFromYAML(data)
-	if err == nil || !strings.Contains(err.Error(), "policy.type.required") {
+	if err == nil || !strings.Contains(err.Error(), "policy.type.invalid") {
 		t.Fatalf("got %v", err)
 	}
 }

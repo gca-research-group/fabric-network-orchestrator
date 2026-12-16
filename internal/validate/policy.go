@@ -70,6 +70,7 @@ func validateOrganizationPolicies(organization spec.Organization, networkMSPIDs 
 	violations := applicationScope.validatePolicies(organization.Policies.Application, networkMSPIDs)
 	if len(organization.Orderers) == 0 && len(organization.Policies.Orderer) > 0 {
 		violations = append(violations, PolicyViolation(RuleOrganizationOrdererPoliciesInvalid, ordererScope.description, "policies require an ordering membership"))
+		return violations
 	}
 	return append(violations, ordererScope.validatePolicies(organization.Policies.Orderer, networkMSPIDs)...)
 }
@@ -128,7 +129,7 @@ func (scope policyScope) validatePolicy(name string, policy spec.Policy, network
 		violations = append(violations, typeError)
 	}
 	if strings.TrimSpace(policy.Rule) == "" {
-		return append(violations, PolicyViolation(RulePolicyRuleRequired, location, "rule is required"))
+		return append(violations, PolicyViolation(RulePolicyRuleInvalid, location, "rule must be nonblank"))
 	}
 	// Do not parse a rule until its evaluation mechanism is valid for this scope.
 	if typeError != nil {
@@ -149,7 +150,7 @@ func (scope policyScope) validatePolicy(name string, policy spec.Policy, network
 func (scope policyScope) validatePolicyType(policyType spec.PolicyType, location string) error {
 	switch policyType {
 	case "":
-		return PolicyViolation(RulePolicyTypeRequired, location, "type is required")
+		return PolicyViolation(RulePolicyTypeInvalid, location, "type must be Signature or ImplicitMeta")
 	case spec.Signature:
 		return nil
 	case spec.ImplicitMeta:

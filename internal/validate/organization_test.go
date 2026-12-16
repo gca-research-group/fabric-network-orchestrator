@@ -6,14 +6,9 @@ import (
 )
 
 func TestMultipleBootstrapOrganizationsFn(t *testing.T) {
-	assertValidationError(t, MultipleBootstrapOrganizationsFn(2), RuleBootstrapOrganizationsMultiple, "Multiple Bootstrap Orgs", "exactly one bootstrap organization must be defined")
+	assertValidationError(t, MultipleBootstrapOrganizationsFn(2), RuleBootstrapOrganizationsMultiple, "Multiple Bootstrap Orgs", "at most one bootstrap organization may be defined")
 	assertNoError(t, MultipleBootstrapOrganizationsFn(0))
 	assertNoError(t, MultipleBootstrapOrganizationsFn(1))
-}
-
-func TestEmptyOrganizationDomainFn(t *testing.T) {
-	assertValidationError(t, EmptyOrganizationDomainFn(spec.Organization{}, 1), RuleOrganizationDomainRequired, "Empty Organization Domain", "domain of the organization index 1 is undefined")
-	assertNoError(t, EmptyOrganizationDomainFn(spec.Organization{Domain: "example.com"}, 0))
 }
 
 func TestDuplicateOrganizationNameFn(t *testing.T) {

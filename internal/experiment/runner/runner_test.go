@@ -49,9 +49,9 @@ func TestRunChecksEveryScenario(t *testing.T) {
 
 func TestRunPolicyScenarios(t *testing.T) {
 	rules := []validate.RuleID{
-		validate.RulePolicyNameInvalid, validate.RulePolicyTypeRequired,
-		validate.RulePolicyTypeInvalid, validate.RulePolicyTypeUnsupported,
-		validate.RulePolicyRuleRequired, validate.RulePolicyRuleInvalid,
+		validate.RulePolicyNameInvalid, validate.RulePolicyTypeInvalid,
+		validate.RulePolicyTypeUnsupported,
+		validate.RulePolicyRuleInvalid,
 		validate.RulePolicyMSPUndefined, validate.RulePolicyMSPOutOfScope,
 		validate.RulePolicySubPolicyUndefined, validate.RuleOrganizationOrdererPoliciesInvalid,
 	}

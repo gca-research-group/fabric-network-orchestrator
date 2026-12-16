@@ -1,6 +1,6 @@
 # Configuration Validation Reference
 
-This document describes the **47 validation rules** reached by `Config` in `internal/validate/validate.go`, including the rules called through `ValidateTopologyFn`. Rule IDs are defined in `internal/validate/rules.go`.
+This document describes the **52 validation rules** reached by `Config` in `internal/validate/validate.go`, including the rules called through `ValidateTopologyFn` and `ValidatePolicies`. Rule IDs are defined in `internal/validate/rules.go`.
 
 Validation collects errors and returns them with `errors.Join`; it does not stop at the first failed rule. An empty configuration collection is checked only where a rule below explicitly requires an element.
 
@@ -8,13 +8,13 @@ Validation collects errors and returns them with `errors.Join`; it does not stop
 
 - `C` is the configuration; `o` is an organization; `p` is a peer; `ord` is an orderer; `pr` is a profile; `ch` is a channel; `cc` is a chaincode in `ch.Chaincodes`.
 - `Organizations(pr)` is the list of organization names referenced by a profile.
-- Required strings are compared with `""`; whitespace is not trimmed.
-- Duplicate checks use exact, case-sensitive string equality. Empty values are skipped by duplicate checks except for organization names, whose topology check also detects repeated empty names.
+- Required strings reject empty and whitespace-only values. Values are not rewritten or trimmed before other checks; optional empty values keep their documented defaulting behavior.
+- Duplicate checks use exact, case-sensitive string equality. Empty and whitespace-only values are skipped by duplicate checks, including organization names.
 - `OptionalPort(n)` means `n = 0 ∨ 1 ≤ n ≤ 65535`. Zero represents an unset port.
 - `Capabilities = {"V2_0", "V2_5", "V3_0"}`. Their minimum binary versions are `2.0.0`, `2.5.0`, and `3.0.0`, respectively.
-- Defaults belong to `internal/config/default-values.go` and are applied before validation when loading configuration. `config.ValidateConfig` applies consensus defaults to a private copy. Direct `validate.Config` calls must supply resolved BFT options; validation does not assign defaults.
+- Defaults belong to `internal/config/default-values.go` and are applied before validation when loading configuration. `config.ValidateConfig` applies policy and consensus defaults to a private copy. Direct `validate.Config` calls must supply resolved BFT options; validation does not assign defaults.
 
-## Network and output (4 rules)
+## Network and output (3 rules)
 
 ### Invalid Output Directory Name (`output.directory-name.invalid`)
 
@@ -22,17 +22,11 @@ The output path must be nonempty and contain at least one valid directory compon
 
 Empty output is rejected by this rule; there is no separate `output.required` rule.
 
-### Empty Network Name (`network.name.required`)
-
-The network name must be nonempty.
-
-**Formal:** `C.Network ≠ ""`.
-
 ### Invalid Network Name (`network.name.invalid`)
 
-A nonempty network name must start with a letter or number and contain only letters, numbers, underscores, dots, or dashes.
+A network name must be nonblank, start with a letter or number and contain only letters, numbers, underscores, dots, or dashes.
 
-**Formal:** `C.Network = "" ∨ Match("^[a-zA-Z0-9][a-zA-Z0-9_.-]*$", C.Network)`.
+**Formal:** `Match("^[a-zA-Z0-9][a-zA-Z0-9_.-]*$", C.Network)`.
 
 ### No Organizations (`organizations.required`)
 
@@ -40,21 +34,17 @@ At least one organization must be configured.
 
 **Formal:** `|C.Organizations| ≥ 1`.
 
-## Organizations and certificate authorities (8 rules)
+## Organizations and certificate authorities (7 rules)
 
 ### Empty Organization Name (`organization.name.required`)
 
-**Formal:** `∀ o ∈ C.Organizations, o.Name ≠ ""`.
-
-### Empty Organization Domain (`organization.domain.required`)
-
-**Formal:** `∀ o ∈ C.Organizations, o.Domain ≠ ""`.
+**Formal:** `∀ o ∈ C.Organizations, TrimSpace(o.Name) ≠ ""`.
 
 ### Invalid Domain (`domain.invalid`)
 
-Each nonempty organization domain must contain at least two dot-separated labels. Each label contains 1–63 ASCII letters, digits, or hyphens, starting and ending with a letter or digit. Matching is case-insensitive; there is no separate total-domain-length check.
+Each organization domain must be nonblank and contain at least two dot-separated labels. Each label contains 1–63 ASCII letters, digits, or hyphens, starting and ending with a letter or digit. Matching is case-insensitive; there is no separate total-domain-length check.
 
-**Formal:** A nonempty domain must match `^(?i:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+)$`.
+**Formal:** Every domain must match `^(?i:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+)$`.
 
 ### Invalid Organization Users (`organization.users.invalid`)
 
@@ -68,19 +58,19 @@ The user count cannot be negative; zero is accepted.
 
 ### Duplicate Organization Name (`organization.name.duplicate`)
 
-Organization names must be unique across the configuration, including repeated empty names. Empty names are also rejected by the required-name rule.
+Nonblank organization names must be unique across the configuration. Blank names are handled by the required-name rule.
 
-**Formal:** For distinct organization entries `o₁` and `o₂`, `o₁.Name ≠ o₂.Name`.
+**Formal:** For distinct organization entries `o₁` and `o₂` with nonblank names, `o₁.Name ≠ o₂.Name`.
 
 ### Duplicate Organization Domain (`organization.domain.duplicate`)
 
-Nonempty organization domains must be unique across the configuration. Comparison is case-sensitive even though domain syntax matching is case-insensitive.
+Nonblank organization domains must be unique across the configuration. Comparison is case-sensitive even though domain syntax matching is case-insensitive.
 
-**Formal:** For distinct organizations with nonempty domains, `o₁.Domain ≠ o₂.Domain`.
+**Formal:** For distinct organizations with nonblank domains, `o₁.Domain ≠ o₂.Domain`.
 
 ### Multiple Bootstrap Organizations (`organization.bootstrap.multiple`)
 
-At most one organization may have `Bootstrap = true`. This check accepts zero bootstrap organizations, despite its error detail saying “exactly one”. Configuration defaulting normally selects an organization with orderers if none is marked.
+At most one organization may have `Bootstrap = true`. This check accepts zero bootstrap organizations. Configuration defaulting normally selects an organization with orderers if none is marked.
 
 **Formal:** `|{o ∈ C.Organizations : o.Bootstrap}| ≤ 1`.
 
@@ -88,13 +78,13 @@ At most one organization may have `Bootstrap = true`. This check accepts zero bo
 
 ### Empty Peer Name (`peer.name.required`)
 
-**Formal:** Every configured peer has `p.Name ≠ ""`.
+**Formal:** Every configured peer has `TrimSpace(p.Name) ≠ ""`.
 
 ### Empty Peer Subdomain (`peer.subdomain.required`)
 
 Only presence is checked; this rule does not validate hostname syntax.
 
-**Formal:** Every configured peer has `p.Subdomain ≠ ""`.
+**Formal:** Every configured peer has `TrimSpace(p.Subdomain) ≠ ""`.
 
 ### Invalid Peer Port (`peer.port.invalid`)
 
@@ -106,15 +96,15 @@ Only presence is checked; this rule does not validate hostname syntax.
 
 ### Duplicate Peer Name (`peer.name.duplicate`)
 
-Nonempty peer names must be unique within their organization. Reusing a name in another organization is accepted.
+Nonblank peer names must be unique within their organization. Reusing a name in another organization is accepted.
 
-**Formal:** For distinct peers in the same organization with nonempty names, `p₁.Name ≠ p₂.Name`.
+**Formal:** For distinct peers in the same organization with nonblank names, `p₁.Name ≠ p₂.Name`.
 
 ### Duplicate Peer Subdomain (`peer.subdomain.duplicate`)
 
-Nonempty peer subdomains must be unique within their organization. This check does not compare peers with orderers.
+Nonblank peer subdomains must be unique within their organization. This check does not compare peers with orderers.
 
-**Formal:** For distinct peers in the same organization with nonempty subdomains, `p₁.Subdomain ≠ p₂.Subdomain`.
+**Formal:** For distinct peers in the same organization with nonblank subdomains, `p₁.Subdomain ≠ p₂.Subdomain`.
 
 ### Invalid Peer Version (`peer.version.invalid`)
 
@@ -122,19 +112,19 @@ A specified peer version must meet the stricter minimum required by the channel 
 
 **Formal:** `p.Version = "" ∨ ParsedVersion(p.Version) ≥ max(MinBinaryVersion[C.Capabilities.Channel], MinBinaryVersion[C.Capabilities.Application])`.
 
-The comparison uses the numeric parsing behavior described below, not strict semantic-version validation.
+The version must contain one to three numeric components. See the binary-version comparison behavior below.
 
 ## Orderers (7 rules)
 
 ### Empty Orderer Name (`orderer.name.required`)
 
-**Formal:** Every configured orderer has `ord.Name ≠ ""`.
+**Formal:** Every configured orderer has `TrimSpace(ord.Name) ≠ ""`.
 
 ### Empty Orderer Subdomain (`orderer.subdomain.required`)
 
 Only presence is checked; this rule does not validate hostname syntax or subdomain uniqueness.
 
-**Formal:** Every configured orderer has `ord.Subdomain ≠ ""`.
+**Formal:** Every configured orderer has `TrimSpace(ord.Subdomain) ≠ ""`.
 
 ### Invalid Orderer Port (`orderer.port.invalid`)
 
@@ -146,9 +136,9 @@ Only presence is checked; this rule does not validate hostname syntax or subdoma
 
 ### Duplicate Orderer Name (`orderer.name.duplicate`)
 
-Nonempty orderer names must be unique within their organization. Reusing a name in another organization is accepted.
+Nonblank orderer names must be unique within their organization. Reusing a name in another organization is accepted.
 
-**Formal:** For distinct orderers in the same organization with nonempty names, `ord₁.Name ≠ ord₂.Name`.
+**Formal:** For distinct orderers in the same organization with nonblank names, `ord₁.Name ≠ ord₂.Name`.
 
 ### Invalid Orderer Version (`orderer.version.invalid`)
 
@@ -156,7 +146,7 @@ A specified orderer version must meet the stricter minimum required by the chann
 
 **Formal:** `ord.Version = "" ∨ ParsedVersion(ord.Version) ≥ max(MinBinaryVersion[C.Capabilities.Channel], MinBinaryVersion[C.Capabilities.Orderer])`.
 
-The comparison uses the numeric parsing behavior described below, not strict semantic-version validation.
+The version must contain one to three numeric components. See the binary-version comparison behavior below.
 
 ### No Orderer Topology (`orderer.topology.required`)
 
@@ -168,13 +158,13 @@ At least one orderer must exist anywhere in the configuration.
 
 ### Empty Profile Name (`profile.name.required`)
 
-**Formal:** `∀ pr ∈ C.Profiles, pr.Name ≠ ""`.
+**Formal:** `∀ pr ∈ C.Profiles, TrimSpace(pr.Name) ≠ ""`.
 
 ### Duplicate Profile Name (`profile.name.duplicate`)
 
-Nonempty profile names must be unique across the configuration.
+Nonblank profile names must be unique across the configuration.
 
-**Formal:** For distinct profiles with nonempty names, `pr₁.Name ≠ pr₂.Name`.
+**Formal:** For distinct profiles with nonblank names, `pr₁.Name ≠ pr₂.Name`.
 
 ### Empty Profile Organizations (`profile.organizations.required`)
 
@@ -208,33 +198,29 @@ For each BFT profile with a resolved, nonnegative tolerance, the global ordering
 
 Thus `f = 0` requires one orderer, `f = 1` requires four, and `f = 2` requires seven. This checks node cardinality, not independent failure domains or consensus/capability compatibility. Existing BFT configurations without a tolerance now require at least four orderers.
 
-## Channels (5 rules)
-
-### Empty Channel Name (`channel.name.required`)
-
-**Formal:** `∀ ch ∈ C.Channels, ch.Name ≠ ""`.
+## Channels (4 rules)
 
 ### Empty Channel Profile (`channel.profile.required`)
 
-**Formal:** `∀ ch ∈ C.Channels, ch.Profile ≠ ""`.
+**Formal:** `∀ ch ∈ C.Channels, TrimSpace(ch.Profile) ≠ ""`.
 
 ### Invalid Channel Name (`channel.name.invalid`)
 
-Channel names must contain 1–249 characters, start with a lowercase ASCII letter, and otherwise contain only lowercase ASCII letters, digits, dots, or dashes. Empty names also fail this rule.
+Channel names must contain 1–249 characters, start with a lowercase ASCII letter, and otherwise contain only lowercase ASCII letters, digits, dots, or dashes. Empty and whitespace-only names also fail this rule; there is no separate required-name rule.
 
 **Formal:** `∀ ch ∈ C.Channels, Match("^[a-z][a-z0-9.-]{0,248}$", ch.Name)`.
 
 ### Duplicate Channel Name (`channel.name.duplicate`)
 
-Nonempty channel names must be unique across the configuration.
+Nonblank channel names must be unique across the configuration.
 
-**Formal:** For distinct channels with nonempty names, `ch₁.Name ≠ ch₂.Name`.
+**Formal:** For distinct channels with nonblank names, `ch₁.Name ≠ ch₂.Name`.
 
 ### Undefined Channel Profile (`channel.profile.undefined`)
 
-Each nonempty channel profile reference must match a defined nonempty profile name. Empty references are handled by the required-profile rule.
+Each nonblank channel profile reference must match a defined nonempty profile name. Blank references are handled by the required-profile rule.
 
-**Formal:** `ch.Profile = "" ∨ ∃ pr ∈ C.Profiles : pr.Name = ch.Profile`.
+**Formal:** `TrimSpace(ch.Profile) = "" ∨ ∃ pr ∈ C.Profiles : pr.Name = ch.Profile`.
 
 ## Chaincodes (5 rules)
 
@@ -242,19 +228,19 @@ These rules apply to each entry in each channel's `Chaincodes` list.
 
 ### Empty Chaincode Name (`chaincode.name.required`)
 
-**Formal:** `∀ ch ∈ C.Channels, ∀ cc ∈ ch.Chaincodes, cc.Name ≠ ""`.
+**Formal:** `∀ ch ∈ C.Channels, ∀ cc ∈ ch.Chaincodes, TrimSpace(cc.Name) ≠ ""`.
 
 ### Empty Chaincode Path (`chaincode.path.required`)
 
-The source path must be nonempty. This rule does not check existence or source contents.
+The source path must be nonblank. This rule does not check existence or source contents.
 
-**Formal:** `∀ ch ∈ C.Channels, ∀ cc ∈ ch.Chaincodes, cc.Path ≠ ""`.
+**Formal:** `∀ ch ∈ C.Channels, ∀ cc ∈ ch.Chaincodes, TrimSpace(cc.Path) ≠ ""`.
 
 ### Empty Chaincode Version (`chaincode.version.required`)
 
-The version must be nonempty. No version-format check is applied.
+The version must be nonblank. No version-format check is applied.
 
-**Formal:** `∀ ch ∈ C.Channels, ∀ cc ∈ ch.Chaincodes, cc.Version ≠ ""`.
+**Formal:** `∀ ch ∈ C.Channels, ∀ cc ∈ ch.Chaincodes, TrimSpace(cc.Version) ≠ ""`.
 
 ### Unsupported Chaincode Language (`chaincode.language.unsupported`)
 
@@ -264,9 +250,9 @@ The language name must be empty or exactly one of the supported values. Configur
 
 ### Duplicate Chaincode Name (`chaincode.name.duplicate`)
 
-Nonempty chaincode names must be unique within a channel. Reusing a name in another channel is accepted.
+Nonblank chaincode names must be unique within a channel. Reusing a name in another channel is accepted.
 
-**Formal:** For distinct chaincodes in the same channel with nonempty names, `cc₁.Name ≠ cc₂.Name`.
+**Formal:** For distinct chaincodes in the same channel with nonblank names, `cc₁.Name ≠ cc₂.Name`.
 
 ## Capabilities (3 rules)
 
@@ -290,8 +276,64 @@ Positive exposed ports must be unique across all configured certificate authorit
 
 **Formal:** For distinct service entries `s₁` and `s₂` with positive exposed ports, `s₁.ExposePort ≠ s₂.ExposePort`.
 
+## Policies (8 rules)
+
+These checks run on effective policies after defaults and overrides. See the
+[policy configuration reference](docs/policies.md) for policy scopes and examples.
+
+### Invalid Policy Name (`policy.name.invalid`)
+
+Names must be nonempty, at most 249 characters, contain only ASCII letters,
+digits, dots, or hyphens, and differ from `.` and `..`.
+
+### Invalid Policy Type (`policy.type.invalid`)
+
+Every policy must specify exactly `Signature` or `ImplicitMeta`. Missing, empty,
+whitespace-only, and unknown types use this rule.
+
+### Unsupported Policy Type (`policy.type.unsupported`)
+
+Organization policies accept only `Signature`; profile policies also accept
+`ImplicitMeta`.
+
+### Invalid Policy Rule (`policy.rule.invalid`)
+
+Rules must be nonblank and parse successfully for their policy type. Signature
+rules use the Fabric policy parser. ImplicitMeta rules use exactly
+`<ANY|ALL|MAJORITY> <SubPolicyName>` with one space and a valid subordinate name.
+Blank rules are rejected without parsing; rules with invalid or unsupported
+types are not parsed.
+
+### Undefined Policy MSP (`policy.msp-id.undefined`)
+
+Signature policy principals must reference MSP identifiers defined in the network.
+
+### Out-of-Scope Policy MSP (`policy.msp-id.out-of-scope`)
+
+Defined MSP identifiers must also belong to the policy's allowed scope.
+
+### Undefined Subordinate Policy (`policy.sub-policy.undefined`)
+
+An ImplicitMeta subordinate policy must exist in at least one immediate child
+group. Partial child presence is accepted; a grandchild alone does not qualify.
+
+### Ordering Policies Without Membership (`organization.orderer-policies.invalid`)
+
+An organization with nonempty ordering policies must contain orderers. When this
+membership is absent, ordering-policy contents are not checked, avoiding
+misleading subordinate errors; independent application policies are still checked.
+
 ## Binary-version comparison behavior
 
-`validateBinary` accepts an empty version. Otherwise, it splits the version on dots and scans up to the first three components with `fmt.Sscanf(component, "%d", ...)`, into an initially zero-filled integer triplet. Scan errors are ignored; extra components are ignored. It compares that triplet lexicographically against the minimum version's triplet.
+`validateBinary` accepts an empty version because configuration loading supplies
+version defaults. Otherwise, a version must have one to three dot-separated,
+nonempty ASCII digit components, each representable as a Go `int`. Missing minor
+or patch components are zero: `3`, `3.0`, and `3.0.0` compare equally. Signs,
+spaces, prefixes, suffixes, empty components, extra components, and overflowing
+integers are rejected. This numeric image-tag format does not accept prerelease
+or build suffixes.
 
-Consequently, this is a minimum numeric-version check, not a syntax check: malformed values with numeric prefixes can pass. For supported capabilities, the strictest minimum is selected using their registry order: `V2_0 < V2_5 < V3_0`. Unsupported capabilities are rejected by the separate capability rules.
+The parsed triples are compared lexicographically against the stricter capability
+minimum. A malformed version is rejected by `peer.version.invalid` or
+`orderer.version.invalid`. Unsupported capabilities are rejected by their own
+rules; when no supported minimum exists, only version syntax is checked.

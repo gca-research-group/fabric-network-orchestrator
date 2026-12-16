@@ -10,15 +10,8 @@ import (
 var networkNameRegex = regexp.MustCompile(`^[a-zA-Z0-9][a-zA-Z0-9_.-]*$`)
 
 func InvalidNetworkNameFn(c spec.Config) error {
-	if c.Network != "" && !networkNameRegex.MatchString(c.Network) {
-		return validationError(RuleNetworkNameInvalid, "Invalid Network Name", "network name must contain only letters, numbers, '.', '_', or '-' and start with a letter or number")
-	}
-	return nil
-}
-
-func EmptyNetworkNameFn(c spec.Config) error {
-	if c.Network == "" {
-		return validationError(RuleNetworkNameRequired, "Empty Network Name", "network name cannot be empty")
+	if !networkNameRegex.MatchString(c.Network) {
+		return validationError(RuleNetworkNameInvalid, "Invalid Network Name", "network name must be nonempty, contain only letters, numbers, '.', '_', or '-' and start with a letter or number")
 	}
 	return nil
 }

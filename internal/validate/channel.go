@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"github.com/gca-research-group/fabric-network-orchestrator/internal/spec"
 	"regexp"
+	"strings"
 )
 
 func DuplicateChannelNameFn(c spec.Channel, seen map[string]struct{}) error {
@@ -23,19 +24,8 @@ func InvalidChannelNameFn(channel spec.Channel) error {
 	return nil
 }
 
-func EmptyChannelNameFn(channel spec.Channel) error {
-	if channel.Name == "" {
-		return &ValidationError{
-			RuleID: RuleChannelNameRequired,
-			Rule:   "Empty Channel Name",
-			Detail: "channel name cannot be empty",
-		}
-	}
-	return nil
-}
-
 func EmptyChannelProfileFn(channel spec.Channel) error {
-	if channel.Profile == "" {
+	if strings.TrimSpace(channel.Profile) == "" {
 		return &ValidationError{
 			RuleID: RuleChannelProfileRequired,
 			Rule:   "Empty Channel Profile",
@@ -46,7 +36,7 @@ func EmptyChannelProfileFn(channel spec.Channel) error {
 }
 
 func UndefinedChannelProfileFn(c spec.Channel, profiles map[string]struct{}) error {
-	if c.Profile != "" {
+	if strings.TrimSpace(c.Profile) != "" {
 		if _, ok := profiles[c.Profile]; !ok {
 			return validationError(RuleChannelProfileUndefined, "Undefined Channel Profile", fmt.Sprintf("profile not defined: %s", c.Profile))
 		}

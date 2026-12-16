@@ -25,8 +25,9 @@ var exposedPortConflictOperators = []MutationOperator{
 	{
 		RuleID: validate.RuleExposedPortConflict,
 		Apply: func(node *yaml.Node) {
-			org1Port := peer(node, "Org1", "Peer0").GetOrCreateValue("exposePort", yaml.ScalarNode("0"))
-			peer(node, "Org2", "Peer0").GetOrCreateValue("exposePort", yaml.ScalarNode("0")).SetScalar(org1Port.Value, yaml.IntType)
+			for _, org := range []string{"Org1", "Org2"} {
+				peer(node, org, "Peer0").GetOrCreateValue("exposePort", yaml.ScalarNode("0")).SetScalar("17000", yaml.IntType)
+			}
 		},
 	},
 	collisionVariant("CA to CA across organizations", "Org1", "ca", "Org2", "ca"),

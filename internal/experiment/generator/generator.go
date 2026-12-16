@@ -56,7 +56,6 @@ var operators = indexOperators(append(policyOperators, [][]MutationOperator{
 	channelProfileUndefinedOperators,
 	channelNameDuplicateOperators,
 	chaincodeNameDuplicateOperators,
-	organizationDomainRequiredOperators,
 	certificateAuthorityPortInvalidOperators,
 	peerSubdomainRequiredOperators,
 	peerPortInvalidOperators,
@@ -82,12 +81,10 @@ var operators = indexOperators(append(policyOperators, [][]MutationOperator{
 	peerNameRequiredOperators,
 	ordererNameRequiredOperators,
 	chaincodeNameRequiredOperators,
-	channelNameRequiredOperators,
 	ordererTopologyRequiredOperators,
 	organizationNameRequiredOperators,
 	profileOrganizationsRequiredOperators,
 	profileNameRequiredOperators,
-	networkNameRequiredOperators,
 	organizationsRequiredOperators,
 }...))
 
@@ -121,10 +118,8 @@ var incompatibilities = IncompatibilityPolicy{
 	},
 	validate.RuleOrganizationsRequired: {
 		validate.RulePolicyNameInvalid,
-		validate.RulePolicyTypeRequired,
 		validate.RulePolicyTypeInvalid,
 		validate.RulePolicyTypeUnsupported,
-		validate.RulePolicyRuleRequired,
 		validate.RulePolicyRuleInvalid,
 		validate.RulePolicyMSPUndefined,
 		validate.RulePolicyMSPOutOfScope,
@@ -133,7 +128,6 @@ var incompatibilities = IncompatibilityPolicy{
 		validate.RuleDomainInvalid,
 		validate.RuleOrganizationUsersInvalid,
 		validate.RuleOrganizationNameRequired,
-		validate.RuleOrganizationDomainRequired,
 		validate.RuleCertificateAuthorityPortInvalid,
 		validate.RulePeerNameRequired,
 		validate.RulePeerSubdomainRequired,
@@ -177,19 +171,9 @@ var incompatibilities = IncompatibilityPolicy{
 		validate.RuleProfileNameDuplicate,
 		validate.RuleChannelProfileUndefined,
 	},
-	validate.RuleChannelNameRequired: {
-		validate.RuleChannelNameDuplicate,
-		validate.RuleChannelNameInvalid,
-	},
+	validate.RuleChannelNameInvalid: {validate.RuleChannelNameDuplicate},
 	validate.RuleChannelProfileUndefined: {
 		validate.RuleChannelProfileRequired,
-	},
-	validate.RuleNetworkNameRequired: {
-		validate.RuleNetworkNameInvalid,
-	},
-	validate.RuleOrganizationDomainRequired: {
-		validate.RuleDomainInvalid,
-		validate.RuleOrganizationDomainDuplicate,
 	},
 	validate.RuleOrganizationDomainDuplicate: {
 		validate.RuleDomainInvalid,
@@ -213,11 +197,16 @@ const DefaultMutationCount = 3
 const SeedYAMLMetadataKey = "fabric-network-orchestrator.seed-yaml"
 
 func Generate(seedYAML []byte, mutationCount int, outputDirectory string, progress ProgressFunc) (Summary, error) {
-	if _, err := yaml.FromBytes(seedYAML); err != nil {
+	seed, err := yaml.FromBytes(seedYAML)
+	if err != nil {
 		return Summary{}, fmt.Errorf("parse seed configuration: %w", err)
 	}
 	if _, err := config.LoadConfigFromYAML(seedYAML); err != nil {
 		return Summary{}, fmt.Errorf("validate seed configuration: %w", err)
+	}
+
+	if err := checkSeedOperators(seed); err != nil {
+		return Summary{}, err
 	}
 
 	total, err := countCombinations(operators, mutationCount, incompatibilities)
@@ -292,4 +281,38 @@ func ReplayScenario(seed *yaml.Node, scenario ScenarioRules) (*yaml.Node, error)
 		operator.Apply(document)
 	}
 	return clone, nil
+}
+
+// Experiment seed requirements are checked by exercising the registered mutations,
+// not by duplicating configuration validation or assigning configuration defaults.
+func checkSeedOperators(seed *yaml.Node) error {
+	for _, group := range operators {
+		for _, operator := range group {
+			if err := checkSeedOperator(seed, operator); err != nil {
+				return fmt.Errorf("seed does not support mutation %s/%d: %w; use the bundled seed or adjust its topology", operator.RuleID, operator.Index, err)
+			}
+		}
+	}
+	return nil
+}
+
+func checkSeedOperator(seed *yaml.Node, operator MutationOperator) (err error) {
+	defer func() {
+		if recover() != nil {
+			err = errors.New("required mutation target is missing")
+		}
+	}()
+	node := seed.Clone()
+	operator.Apply(node.Document())
+	data, err := node.ToBytes()
+	if err != nil {
+		return err
+	}
+	_, err = config.LoadConfigFromYAML(data)
+	for _, violation := range validate.Errors(err) {
+		if violation.RuleID == operator.RuleID {
+			return nil
+		}
+	}
+	return errors.New("mutation does not trigger its declared rule")
 }

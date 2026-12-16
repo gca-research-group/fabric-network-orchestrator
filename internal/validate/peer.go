@@ -3,6 +3,7 @@ package validate
 import (
 	"fmt"
 	"github.com/gca-research-group/fabric-network-orchestrator/internal/spec"
+	"strings"
 )
 
 func DuplicatePeerNameFn(p spec.Peer, org string, seen map[string]struct{}) error {
@@ -10,7 +11,7 @@ func DuplicatePeerNameFn(p spec.Peer, org string, seen map[string]struct{}) erro
 }
 
 func EmptyPeerNameFn(peer spec.Peer, index int, organizationName string) error {
-	if peer.Name == "" {
+	if strings.TrimSpace(peer.Name) == "" {
 		return &ValidationError{
 			RuleID: RulePeerNameRequired,
 			Rule:   "Empty Peer Name",
@@ -26,7 +27,7 @@ func DuplicatePeerSubdomainFn(p spec.Peer, org string, seen map[string]struct{})
 }
 
 func EmptyPeerSubdomainFn(peer spec.Peer, organizationName string) error {
-	if peer.Subdomain == "" {
+	if strings.TrimSpace(peer.Subdomain) == "" {
 		return &ValidationError{
 			RuleID: RulePeerSubdomainRequired,
 			Rule:   "Empty Peer Subdomain",

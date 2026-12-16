@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"github.com/gca-research-group/fabric-network-orchestrator/internal/spec"
 	"regexp"
+	"strings"
 )
 
 func MultipleBootstrapOrganizationsFn(count int) error {
@@ -11,7 +12,7 @@ func MultipleBootstrapOrganizationsFn(count int) error {
 		return &ValidationError{
 			RuleID: RuleBootstrapOrganizationsMultiple,
 			Rule:   "Multiple Bootstrap Orgs",
-			Detail: "exactly one bootstrap organization must be defined",
+			Detail: "at most one bootstrap organization may be defined",
 		}
 	}
 
@@ -21,7 +22,7 @@ func MultipleBootstrapOrganizationsFn(count int) error {
 var domainRegex = regexp.MustCompile(`^(?i:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+)$`)
 
 func InvalidDomainFn(o spec.Organization) error {
-	if o.Domain != "" && !domainRegex.MatchString(o.Domain) {
+	if !domainRegex.MatchString(o.Domain) {
 		return validationError(RuleDomainInvalid, "Invalid Domain", fmt.Sprintf("invalid organization domain: %s", o.Domain))
 	}
 	return nil
@@ -31,19 +32,10 @@ func DuplicateOrganizationDomainFn(o spec.Organization, seen map[string]struct{}
 	return duplicateValue(o.Domain, seen, RuleOrganizationDomainDuplicate, "Duplicate Organization Domain", fmt.Sprintf("duplicate organization domain: %s", o.Domain))
 }
 
-func EmptyOrganizationDomainFn(organization spec.Organization, index int) error {
-	if organization.Domain == "" {
-		return &ValidationError{
-			RuleID: RuleOrganizationDomainRequired,
-			Rule:   "Empty Organization Domain",
-			Detail: fmt.Sprintf("domain of the organization index %d is undefined", index),
-		}
-	}
-
-	return nil
-}
-
 func DuplicateOrganizationNameFn(organization spec.Organization, names map[string]struct{}) error {
+	if strings.TrimSpace(organization.Name) == "" {
+		return nil
+	}
 	if _, exists := names[organization.Name]; exists {
 		return &ValidationError{
 			RuleID: RuleOrganizationNameDuplicate,
@@ -56,7 +48,7 @@ func DuplicateOrganizationNameFn(organization spec.Organization, names map[strin
 }
 
 func EmptyOrganizationNameFn(organization spec.Organization, index int) error {
-	if organization.Name == "" {
+	if strings.TrimSpace(organization.Name) == "" {
 		return &ValidationError{
 			RuleID: RuleOrganizationNameRequired,
 			Rule:   "Empty Organization Name",

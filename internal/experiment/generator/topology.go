@@ -7,5 +7,9 @@ import (
 
 var ordererTopologyRequiredOperators = []MutationOperator{{
 	RuleID: validate.RuleOrdererTopologyRequired,
-	Apply:  func(node *yaml.Node) { organization(node, "Org1").GetValue("orderers").Content = nil },
+	Apply: func(node *yaml.Node) {
+		for _, org := range node.GetValue("organizations").Content {
+			(*yaml.Node)(org).GetOrCreateValue("orderers", yaml.SequenceNode()).Content = nil
+		}
+	},
 }}

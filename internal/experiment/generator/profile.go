@@ -40,7 +40,15 @@ var bftOrderersInsufficientOperators = []MutationOperator{
 	}},
 	{RuleID: validate.RuleBFTOrderersInsufficient, Description: "three orderers fall one short for f=1", Apply: func(node *yaml.Node) {
 		setBFTFaultTolerance(node, 1)
+		for _, org := range node.GetValue("organizations").Content {
+			if (*yaml.Node)(org) != organization(node, "Org1") {
+				(*yaml.Node)(org).GetOrCreateValue("orderers", yaml.SequenceNode()).Content = nil
+			}
+		}
 		orderers := organization(node, "Org1").GetValue("orderers")
+		if len(orderers.Content) > 3 {
+			orderers.Content = orderers.Content[:3]
+		}
 		for len(orderers.Content) < 3 {
 			clone := (*yaml.Node)(orderers.Content[0]).Clone()
 			clone.GetValue("name").SetScalar(fmt.Sprintf("BoundaryOrderer%d", len(orderers.Content)), yaml.StringType)
@@ -71,7 +79,9 @@ var profileNameDuplicateOperators = []MutationOperator{{RuleID: validate.RulePro
 	profiles.Content = append(profiles.Content, profiles.Content[0])
 }}}
 
-var profileNameRequiredOperators = []MutationOperator{{RuleID: validate.RuleProfileNameRequired, Apply: func(n *yaml.Node) { profile(n, "DefaultProfile").GetValue("name").SetScalar("", yaml.StringType) }}}
+var profileNameRequiredOperators = []MutationOperator{{RuleID: validate.RuleProfileNameRequired, Apply: func(n *yaml.Node) { profile(n, "DefaultProfile").GetValue("name").SetScalar("", yaml.StringType) }},
+	scalarVariant(validate.RuleProfileNameRequired, "whitespace-only value", " ", yaml.StringType, func(n *yaml.Node) *yaml.Node { return profile(n, "DefaultProfile").GetValue("name") }),
+}
 
 var profileOrganizationUndefinedOperators = []MutationOperator{{
 	RuleID: validate.RuleProfileOrganizationUndefined,

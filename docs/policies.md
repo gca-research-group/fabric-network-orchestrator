@@ -90,7 +90,8 @@ with Fabric's native semantics. The existing validation API has no warnings, so
 partial presence produces no warning.
 
 Names contain ASCII letters, digits, dots, or hyphens, are at most 249 characters,
-and cannot be empty, `.` or `..`. Types and nonblank rules are required.
+and cannot be empty, `.` or `..`. Types and nonblank rules are required. Missing or blank types use
+`policy.type.invalid`; missing or blank rules use `policy.rule.invalid`.
 Validation rejects malformed rules, unsupported leaf policy types,
 undefined/out-of-scope MSPs, and absent subordinate policies before artifact
 generation or provisioning. Independent errors are collected with the owner,

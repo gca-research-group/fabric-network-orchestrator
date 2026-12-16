@@ -159,57 +159,62 @@ and [complete policy example](samples/network-with-policies.yml).
 
 ## Validation Constraints
 
-FNO validates specifications before deployment using the following 47 rules. The rule ID is included in each validation error. See [the validation reference](rules.md) for detailed semantics.
+FNO validates specifications before deployment using the following 52 rules. The rule ID is included in each validation error. See [the validation reference](rules.md) and [policy configuration reference](docs/policies.md) for detailed semantics.
 
-| Area | Rule ID | Constraint |
-| --- | --- | --- |
-| Output | `output.directory-name.invalid` | The output path must contain valid directory names. |
-| Network | `network.name.required` | A network name is required. |
-| Network | `network.name.invalid` | Network names must be compatible with generated Docker resources. |
-| Organizations | `organizations.required` | At least one organization must be defined. |
-| Organizations | `organization.name.required` | Every organization must have a name. |
-| Organizations | `organization.domain.required` | Every organization must have a domain. |
-| Organizations | `organization.domain.duplicate` | Organization domains must be unique. |
-| Organizations | `organization.users.invalid` | Organization user counts cannot be negative. |
-| Organizations | `domain.invalid` | Organization domains must be valid DNS domain names. |
-| Organizations | `organization.name.duplicate` | Organization names must be unique. |
-| Organizations | `organization.bootstrap.multiple` | At most one organization may be marked as bootstrap. |
-| Certificate authorities | `certificate-authority.port.invalid` | Explicit CA exposed ports must be in the TCP range. |
-| Peers | `peer.name.required` | Every peer must have a name. |
-| Peers | `peer.subdomain.required` | Every peer must have a subdomain. |
-| Peers | `peer.name.duplicate` | Peer names must be unique within an organization. |
-| Peers | `peer.subdomain.duplicate` | Peer subdomains must be unique within an organization. |
-| Peers | `peer.port.invalid` | Explicit peer exposed ports must be in the TCP range. |
-| Peers | `peer.internal-port.invalid` | Explicit peer internal ports must be in the TCP range. |
-| Peers | `peer.version.invalid` | A configured peer version must satisfy the stricter minimum required by the channel and application capabilities. |
-| Orderers | `orderer.name.required` | Every orderer must have a name. |
-| Orderers | `orderer.subdomain.required` | Every orderer must have a subdomain. |
-| Orderers | `orderer.name.duplicate` | Orderer names must be unique within an organization. |
-| Orderers | `orderer.port.invalid` | Explicit orderer exposed ports must be in the TCP range. |
-| Orderers | `orderer.internal-port.invalid` | Explicit orderer internal ports must be in the TCP range. |
-| Orderers | `orderer.version.invalid` | A configured orderer version must satisfy the stricter minimum required by the channel and orderer capabilities. |
-| Orderers | `orderer.topology.required` | The topology must contain at least one orderer. |
-| Chaincodes | `chaincode.name.required` | Every chaincode must have a name. |
-| Chaincodes | `chaincode.path.required` | Every chaincode must have a source path. |
-| Chaincodes | `chaincode.version.required` | Every chaincode must have a version. |
-| Chaincodes | `chaincode.name.duplicate` | Chaincode names must be unique within a channel. |
-| Chaincodes | `chaincode.language.unsupported` | Chaincode language must be empty, `golang`, `java`, or `node`. |
-| Profiles | `profile.name.required` | Every profile must have a name. |
-| Profiles | `profile.name.duplicate` | Profile names must be unique. |
-| Profiles | `profile.organizations.required` | Every profile must reference at least one organization. |
-| Profiles | `profile.consensus-type.invalid` | Consensus type must be empty, `etcdraft`, or `BFT`. |
-| Profiles | `profile.bft.fault-tolerance.invalid` | Defaulted BFT tolerance must be nonnegative. |
-| Profiles | `profile.bft.orderers.insufficient` | BFT requires at least `3 * faultTolerance + 1` global orderers. |
-| Profiles | `profile.organization.undefined` | Every organization referenced by a profile must be defined. |
-| Channels | `channel.name.required` | Every channel must have a name. |
-| Channels | `channel.name.invalid` | Channel names must follow Hyperledger Fabric naming restrictions. |
-| Channels | `channel.name.duplicate` | Channel names must be unique. |
-| Channels | `channel.profile.required` | Every channel must reference a profile. |
-| Channels | `channel.profile.undefined` | Every referenced channel profile must be defined. |
-| Capabilities | `capability.channel.unsupported` | Channel capability must be `V2_0`, `V2_5`, or `V3_0`. |
-| Capabilities | `capability.application.unsupported` | Application capability must be `V2_0`, `V2_5`, or `V3_0`. |
-| Capabilities | `capability.orderer.unsupported` | Orderer capability must be `V2_0`, `V2_5`, or `V3_0`. |
-| Networking | `exposed-port.conflict` | Positive exposed ports must be unique across CAs, peers, and orderers. |
+| Index | Area | Rule ID | Constraint |
+| --- | --- | --- | --- |
+| 1 | Output | `output.directory-name.invalid` | The output path must contain valid directory names. |
+| 2 | Network | `network.name.invalid` | Network names must be nonblank and compatible with generated Docker resources. |
+| 3 | Organizations | `organizations.required` | At least one organization must be defined. |
+| 4 | Organizations | `organization.name.required` | Every organization must have a nonblank name. |
+| 5 | Organizations | `organization.domain.duplicate` | Organization domains must be unique. |
+| 6 | Organizations | `organization.users.invalid` | Organization user counts cannot be negative. |
+| 7 | Organizations | `domain.invalid` | Organization domains must be nonblank, valid DNS domain names. |
+| 8 | Organizations | `organization.name.duplicate` | Organization names must be unique. |
+| 9 | Organizations | `organization.bootstrap.multiple` | At most one organization may be marked as bootstrap. |
+| 10 | Organizations | `organization.orderer-policies.invalid` | Ordering policies require an organization containing orderers. |
+| 11 | Certificate authorities | `certificate-authority.port.invalid` | Explicit CA exposed ports must be in the TCP range. |
+| 12 | Peers | `peer.name.required` | Every peer must have a nonblank name. |
+| 13 | Peers | `peer.subdomain.required` | Every peer must have a nonblank subdomain. |
+| 14 | Peers | `peer.name.duplicate` | Peer names must be unique within an organization. |
+| 15 | Peers | `peer.subdomain.duplicate` | Peer subdomains must be unique within an organization. |
+| 16 | Peers | `peer.port.invalid` | Explicit peer exposed ports must be in the TCP range. |
+| 17 | Peers | `peer.internal-port.invalid` | Explicit peer internal ports must be in the TCP range. |
+| 18 | Peers | `peer.version.invalid` | A configured peer version must contain one to three numeric components and satisfy the stricter minimum required by the channel and application capabilities. |
+| 19 | Orderers | `orderer.name.required` | Every orderer must have a nonblank name. |
+| 20 | Orderers | `orderer.subdomain.required` | Every orderer must have a nonblank subdomain. |
+| 21 | Orderers | `orderer.name.duplicate` | Orderer names must be unique within an organization. |
+| 22 | Orderers | `orderer.port.invalid` | Explicit orderer exposed ports must be in the TCP range. |
+| 23 | Orderers | `orderer.internal-port.invalid` | Explicit orderer internal ports must be in the TCP range. |
+| 24 | Orderers | `orderer.version.invalid` | A configured orderer version must contain one to three numeric components and satisfy the stricter minimum required by the channel and orderer capabilities. |
+| 25 | Orderers | `orderer.topology.required` | The topology must contain at least one orderer. |
+| 26 | Chaincodes | `chaincode.name.required` | Every chaincode must have a nonblank name. |
+| 27 | Chaincodes | `chaincode.path.required` | Every chaincode must have a nonblank source path. |
+| 28 | Chaincodes | `chaincode.version.required` | Every chaincode must have a nonblank version. |
+| 29 | Chaincodes | `chaincode.name.duplicate` | Chaincode names must be unique within a channel. |
+| 30 | Chaincodes | `chaincode.language.unsupported` | Chaincode language must be empty, `golang`, `java`, or `node`. |
+| 31 | Profiles | `profile.name.required` | Every profile must have a nonblank name. |
+| 32 | Profiles | `profile.name.duplicate` | Profile names must be unique. |
+| 33 | Profiles | `profile.organizations.required` | Every profile must reference at least one organization. |
+| 34 | Profiles | `profile.consensus-type.invalid` | Consensus type must be empty, `etcdraft`, or `BFT`. |
+| 35 | Profiles | `profile.bft.fault-tolerance.invalid` | Defaulted BFT tolerance must be nonnegative. |
+| 36 | Profiles | `profile.bft.orderers.insufficient` | BFT requires at least `3 * faultTolerance + 1` global orderers. |
+| 37 | Profiles | `profile.organization.undefined` | Every organization referenced by a profile must be defined. |
+| 38 | Channels | `channel.name.invalid` | Channel names must be nonblank and follow Hyperledger Fabric naming restrictions. |
+| 39 | Channels | `channel.name.duplicate` | Channel names must be unique. |
+| 40 | Channels | `channel.profile.required` | Every channel must reference a profile. |
+| 41 | Channels | `channel.profile.undefined` | Every referenced channel profile must be defined. |
+| 42 | Capabilities | `capability.channel.unsupported` | Channel capability must be `V2_0`, `V2_5`, or `V3_0`. |
+| 43 | Capabilities | `capability.application.unsupported` | Application capability must be `V2_0`, `V2_5`, or `V3_0`. |
+| 44 | Capabilities | `capability.orderer.unsupported` | Orderer capability must be `V2_0`, `V2_5`, or `V3_0`. |
+| 45 | Networking | `exposed-port.conflict` | Positive exposed ports must be unique across CAs, peers, and orderers. |
+| 46 | Policies | `policy.name.invalid` | Policy names must follow Fabric policy naming restrictions. |
+| 47 | Policies | `policy.type.invalid` | Every policy must specify type `Signature` or `ImplicitMeta`. |
+| 48 | Policies | `policy.type.unsupported` | Organization policies support only `Signature`. |
+| 49 | Policies | `policy.rule.invalid` | Every policy must specify a nonblank rule with valid syntax for its type. |
+| 50 | Policies | `policy.msp-id.undefined` | Signature policies must reference defined MSP identifiers. |
+| 51 | Policies | `policy.msp-id.out-of-scope` | Referenced MSP identifiers must belong to the policy's allowed scope. |
+| 52 | Policies | `policy.sub-policy.undefined` | ImplicitMeta subordinate policies must exist in at least one immediate child group. |
 
 Invalid configurations are rejected before artefacts are generated or infrastructure is provisioned.
 
@@ -226,19 +231,11 @@ For BFT, an omitted `bft` block or `faultTolerance` defaults to `1`, requiring a
 
 ## Experiment Runner
 
-The developer-only experiment runner is implemented under [`internal/experiment`](./internal/experiment/) and launched from [`cmd/experiment-runner`](./cmd/experiment-runner/):
+The developer-only runner generates mutated configurations from a valid seed and
+checks whether validation reports the expected rule IDs. Each scenario selects
+one operator per rule from compatible rule groups (three mutations by default).
 
-- `cli` wires the Cobra commands in small modules; the executable entry point only calls `cli.Execute()`.
-- `generator` contains mutation operators for configuration validation rules. Each operator starts from a valid seed configuration, introduces a targeted fault, and records the expected rule ID. Scenarios combine three compatible rule groups, with at most one mutation selected from each group; structurally incompatible mutations are explicitly excluded.
-- `runner` streams the generated manifest, reconstructs each scenario in memory from the embedded seed and recorded mutations, and checks that the reported validation rules include all mutations expected for that scenario.
-
-Run its verification tests with:
-
-```bash
-go test ./cmd/experiment-runner ./internal/experiment/...
-```
-
-Create a complete seed, generate the scenario corpus, and validate it in separate calls:
+Run from the repository root:
 
 ```bash
 go run ./cmd/experiment-runner seed generate --output seed.yaml
@@ -246,39 +243,8 @@ go run ./cmd/experiment-runner generate --seed seed.yaml --mutation-count 3 --ou
 go run ./cmd/experiment-runner validate --output output
 ```
 
-`seed generate` writes a bundled, deterministic YAML example with every configuration field explicitly represented, including optional settings. It defaults to `seed.yaml`, creates missing parent directories, and refuses to overwrite an existing file unless `--force` is supplied. Empty strings represent unused optional settings and empty lists represent absent topology entries. The seed includes three organizations and the three repository sample chaincodes; their paths are relative to the repository root. It generates configuration only, not chaincode sources or network artefacts.
-
-For `generate`, the `--seed` flag is required and selects the valid YAML configuration to mutate. Existing seeds such as `samples/network-with-chaincode.yml` can also be used. Use `--mutation-count` to change the number of mutations per scenario (the default is `3`) and `--output` to select the generated corpus directory (the default is `output`). Generation writes only the Zstandard-compressed scenario manifest to `<output-directory>/scenarios.parquet`; it does not create individual configuration files. The exact seed YAML is embedded once in the Parquet metadata, making the manifest self-contained. Each row has a nested `mutations` list whose entries contain the expected `rule` and zero-based `operatorIndex`, allowing the configuration to be reconstructed deterministically. Legacy manifests without the embedded seed are not accepted. Generation does not run verification or create or update `results.parquet`.
-
-`validate` reads `scenarios.parquet` from `--output` (default `output`) and writes the Zstandard-compressed `<output-directory>/results.parquet`. For every row it clones the embedded seed, replays the recorded mutations, and validates the reconstructed YAML entirely in memory; no temporary configuration files are created. Aggregate counts remain in `metadata.json`. Validation needs neither the original seed nor a mutation count. Each result is `passed` when all expected rules are reported, `partial` when only some are reported, or `failed` when none are reported or the configuration cannot be processed. Missing rules are included in the result. Validation exits with a non-zero status when any scenario is partial or failed. Generation retains its existing corpus overwrite behavior; validation atomically replaces existing results.
-
-Parquet-aware tools can query the files without loading the complete corpus. For example, DuckDB can join scenario definitions to their validation results:
-
-```sql
-SELECT s.scenario, s.mutations, r.status, r.missingRules, r.error
-FROM read_parquet('output/scenarios.parquet') AS s
-JOIN read_parquet('output/results.parquet') AS r USING (scenario);
-```
-
-Both phases process the corpus incrementally without retaining it in memory. Validation first counts manifest entries with a streaming read. Both `generate` and `validate` accept `--progress-interval N` to report progress every N scenarios (default `1000`; must be greater than zero). Start and completion are always reported.
-
-Both commands also print UTC start and finish timestamps and elapsed duration, independently of the progress interval. Timing begins after argument validation, before reading the seed or counting the manifest, and ends after scenario/result files have been written. Elapsed duration uses Go's monotonic clock.
-
-`<output>/metadata.json` records the current experiment using separate `generation` and `validation` sections. Each section contains:
-
-- `parameters`: effective command flags, including defaults. Generation records `seed`, `mutationCount`, `output`, and `progressInterval`; validation records `output` and `progressInterval`.
-- `workingDirectory`: the invocation's working directory, used to interpret relative paths.
-- `startedAt` and `finishedAt`: UTC RFC3339 timestamps with fractional seconds when present.
-- `durationSeconds`: elapsed duration in seconds.
-- `status`: `running`, `succeeded`, or `failed`, plus `error` when the operation fails.
-
-After generation completes, its section also records `total` and `mutationOperatorsUsed`; the latter is the total number of operator applications across all scenarios. After validation completes, its section records `total`, `passed`, `partial`, and `failed`. These validation counts are preserved even when partial or failed scenarios make the command fail.
-
-The command first saves a `running` record without `finishedAt` or `durationSeconds`, then updates it when processing returns. Ordinary failures, including partial or failed verification scenarios, receive a completed `failed` record. Metadata writes use a temporary file in the output directory and rename it after the complete JSON has been closed. Metadata-write errors cause a nonzero exit and preserve any operation error.
-
-Starting generation replaces the metadata and clears previous validation metadata. Validation preserves generation metadata and replaces only its own section; an existing corpus without metadata receives a validation-only record. Malformed existing metadata is rejected during validation. One output directory represents the latest experiment, with no run history. Concurrent commands targeting the same output directory are unsupported, and interrupted processes may leave a `running` record. `seed generate` does not produce metadata.
-
-Subcommands are required: replace the former `experiment-runner --seed ...` invocation with `experiment-runner generate --seed ...`, followed by `experiment-runner validate --output ...`. Use `--help` at the root, on `seed`, or on any individual command for usage.
+See the [experiment runner guide](docs/experiment-runner.md) for mutations performed
+by each operator, output formats, and command options.
 
 ## Samples
 

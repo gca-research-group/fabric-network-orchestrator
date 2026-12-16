@@ -133,7 +133,7 @@ func TestIndependentStructuralViolations(t *testing.T) {
 	cfg.Profiles[0].Policies.Application[""] = spec.Policy{}
 	cfg.Profiles[0].Policies.Application["Bad/Name"] = spec.Policy{Type: "Unknown", Rule: " "}
 	err := validate.ValidatePolicies(cfg)
-	for _, id := range []validate.RuleID{validate.RulePolicyNameInvalid, validate.RulePolicyTypeRequired, validate.RulePolicyTypeInvalid, validate.RulePolicyRuleRequired, validate.RulePolicyTypeUnsupported, validate.RuleOrganizationOrdererPoliciesInvalid} {
+	for _, id := range []validate.RuleID{validate.RulePolicyNameInvalid, validate.RulePolicyTypeInvalid, validate.RulePolicyRuleInvalid, validate.RulePolicyTypeUnsupported, validate.RuleOrganizationOrdererPoliciesInvalid} {
 		if err == nil || !strings.Contains(err.Error(), string(id)) {
 			t.Errorf("missing %s: %v", id, err)
 		}
