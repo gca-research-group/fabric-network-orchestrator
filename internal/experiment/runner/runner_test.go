@@ -2,6 +2,7 @@ package runner
 
 import (
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"testing"
@@ -44,6 +45,53 @@ func TestRunChecksEveryScenario(t *testing.T) {
 		t.Fatalf("unexpected result states: %+v", rows)
 	}
 	assertZstdResults(t, filepath.Join(outputDirectory, "results.parquet"))
+}
+
+func TestRunPolicyScenarios(t *testing.T) {
+	rules := []validate.RuleID{
+		validate.RulePolicyNameInvalid, validate.RulePolicyTypeRequired,
+		validate.RulePolicyTypeInvalid, validate.RulePolicyTypeUnsupported,
+		validate.RulePolicyRuleRequired, validate.RulePolicyRuleInvalid,
+		validate.RulePolicyMSPUndefined, validate.RulePolicyMSPOutOfScope,
+		validate.RulePolicySubPolicyUndefined, validate.RuleOrganizationOrdererPoliciesInvalid,
+	}
+	var scenarios []generator.ScenarioRules
+	for _, rule := range rules {
+		for index := 0; ; index++ {
+			mutation := generator.ScenarioMutation{Rule: rule, OperatorIndex: index}
+			if _, found := generator.FindMutationOperator(mutation); !found {
+				break
+			}
+			scenarios = append(scenarios, generator.ScenarioRules{Scenario: fmt.Sprintf("%s/%d", rule, index), Mutations: []generator.ScenarioMutation{mutation}})
+		}
+	}
+	scenarios = append(scenarios, generator.ScenarioRules{Scenario: "combined", Mutations: mutations(rules...)})
+	directory := t.TempDir()
+	writeManifest(t, directory, scenarios, seed.YAML)
+	summary, err := RunDirectory(directory, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if summary.Total != len(scenarios) || summary.Passed != len(scenarios) {
+		rows, readErr := parquet.ReadFile[resultRow](filepath.Join(directory, "results.parquet"))
+		t.Fatalf("policy scenarios failed: %+v; results: %+v; read error: %v", summary, rows, readErr)
+	}
+}
+
+func TestRunEveryMutationVariant(t *testing.T) {
+	directory := t.TempDir()
+	generated, err := generator.Generate([]byte(seed.YAML), 1, directory, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	summary, err := RunDirectory(directory, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if summary.Total != generated.Total || summary.Passed != generated.Total {
+		rows, readErr := parquet.ReadFile[resultRow](filepath.Join(directory, "results.parquet"))
+		t.Fatalf("mutation variants failed: %+v; results: %+v; read error: %v", summary, rows, readErr)
+	}
 }
 
 func TestCountScenariosIgnoresLegacyJSONManifest(t *testing.T) {

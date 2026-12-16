@@ -15,9 +15,11 @@ import (
 )
 
 type MutationOperator struct {
-	RuleID validate.RuleID
-	Index  int
-	Apply  func(node *yaml.Node)
+	RuleID            validate.RuleID
+	Index             int
+	Description       string
+	IncompatibleRules []validate.RuleID
+	Apply             func(node *yaml.Node)
 }
 
 type ScenarioMutation struct {
@@ -37,7 +39,9 @@ type Summary struct {
 
 type ProgressFunc func(completed, total int)
 
-var operators = indexOperators([][]MutationOperator{
+// Create policy entries before mutations rename or remove their owning objects.
+// Replay references use rule IDs and per-rule indices, not this group order.
+var operators = indexOperators(append(policyOperators, [][]MutationOperator{
 	outputDirectoryOperators,
 	networkNameInvalidOperators,
 	organizationDomainDuplicateOperators,
@@ -85,7 +89,7 @@ var operators = indexOperators([][]MutationOperator{
 	profileNameRequiredOperators,
 	networkNameRequiredOperators,
 	organizationsRequiredOperators,
-})
+}...))
 
 func indexOperators(groups [][]MutationOperator) [][]MutationOperator {
 	for groupIndex := range groups {
@@ -106,6 +110,8 @@ func FindMutationOperator(mutation ScenarioMutation) (MutationOperator, bool) {
 }
 
 var incompatibilities = IncompatibilityPolicy{
+	// Renaming Org2 to Org1 makes Org2MSP undefined instead of out of scope.
+	validate.RulePolicyMSPOutOfScope: {validate.RuleOrganizationNameDuplicate},
 	validate.RuleConsensusTypeInvalid: {
 		validate.RuleBFTFaultToleranceInvalid,
 		validate.RuleBFTOrderersInsufficient,
@@ -114,6 +120,15 @@ var incompatibilities = IncompatibilityPolicy{
 		validate.RuleBFTOrderersInsufficient,
 	},
 	validate.RuleOrganizationsRequired: {
+		validate.RulePolicyNameInvalid,
+		validate.RulePolicyTypeRequired,
+		validate.RulePolicyTypeInvalid,
+		validate.RulePolicyTypeUnsupported,
+		validate.RulePolicyRuleRequired,
+		validate.RulePolicyRuleInvalid,
+		validate.RulePolicyMSPUndefined,
+		validate.RulePolicyMSPOutOfScope,
+		validate.RuleOrganizationOrdererPoliciesInvalid,
 		validate.RuleOrganizationDomainDuplicate,
 		validate.RuleDomainInvalid,
 		validate.RuleOrganizationUsersInvalid,

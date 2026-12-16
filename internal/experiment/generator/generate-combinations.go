@@ -68,7 +68,9 @@ func WalkCombinations(groups [][]MutationOperator, combinationSize int, policy I
 
 func conflictsWithCurrent(candidate MutationOperator, current []MutationOperator, policy IncompatibilityPolicy) bool {
 	for _, selected := range current {
-		if rulesConflict(candidate.RuleID, selected.RuleID, policy) {
+		if rulesConflict(candidate.RuleID, selected.RuleID, policy) ||
+			containsRule(candidate.IncompatibleRules, selected.RuleID) ||
+			containsRule(selected.IncompatibleRules, candidate.RuleID) {
 			return true
 		}
 	}

@@ -3,6 +3,7 @@ package generator
 import (
 	"github.com/gca-research-group/fabric-network-orchestrator/internal/validate"
 	"github.com/gca-research-group/fabric-network-orchestrator/internal/yaml"
+	"strings"
 )
 
 var bootstrapOrganizationsMultipleOperators = []MutationOperator{
@@ -22,9 +23,16 @@ var bootstrapOrganizationsMultipleOperators = []MutationOperator{
 	},
 }
 
-var domainInvalidOperators = []MutationOperator{{RuleID: validate.RuleDomainInvalid, Apply: func(n *yaml.Node) {
-	organization(n, "Org1").GetValue("domain").SetScalar("invalid_domain", yaml.StringType)
-}}}
+var domainInvalidOperators = []MutationOperator{
+	{RuleID: validate.RuleDomainInvalid, Apply: func(n *yaml.Node) {
+		organization(n, "Org1").GetValue("domain").SetScalar("invalid_domain", yaml.StringType)
+	}},
+	domainVariant("single label", "localhost"),
+	domainVariant("label starts with hyphen", "-org.example.com"),
+	domainVariant("label ends with hyphen", "org-.example.com"),
+	domainVariant("empty label", "org..example.com"),
+	domainVariant("label exceeds 63 characters", strings.Repeat("a", 64)+".example.com"),
+}
 
 var organizationDomainDuplicateOperators = []MutationOperator{{RuleID: validate.RuleOrganizationDomainDuplicate, Apply: func(n *yaml.Node) {
 	org1Domain := organization(n, "Org1").GetValue("domain")
@@ -54,3 +62,9 @@ var organizationsRequiredOperators = []MutationOperator{{
 	RuleID: validate.RuleOrganizationsRequired,
 	Apply:  func(node *yaml.Node) { node.GetValue("organizations").Content = nil },
 }}
+
+func domainVariant(description, value string) MutationOperator {
+	return scalarVariant(validate.RuleDomainInvalid, description, value, yaml.StringType, func(node *yaml.Node) *yaml.Node {
+		return organization(node, "Org1").GetValue("domain")
+	})
+}

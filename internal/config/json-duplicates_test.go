@@ -3,8 +3,6 @@ package config
 import (
 	"strings"
 	"testing"
-
-	"github.com/gca-research-group/fabric-network-orchestrator/internal/validate"
 )
 
 func TestJSONPolicyDuplicates(t *testing.T) {
@@ -19,8 +17,7 @@ func TestJSONPolicyDuplicates(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			err := rejectDuplicateJSONPolicies([]byte(tc.input))
-			violations := validate.Errors(err)
-			if len(violations) != 1 || violations[0].RuleID != validate.RulePolicyNameDuplicate || !strings.Contains(violations[0].Detail, tc.location) {
+			if err == nil || !strings.Contains(err.Error(), "duplicate policy key") || !strings.Contains(err.Error(), tc.location) {
 				t.Fatalf("expected contextual duplicate policy error, got %v", err)
 			}
 		})

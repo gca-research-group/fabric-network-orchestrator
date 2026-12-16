@@ -6,8 +6,6 @@ import (
 	"fmt"
 	"io"
 	"strings"
-
-	"github.com/gca-research-group/fabric-network-orchestrator/internal/validate"
 )
 
 // JSON's default decoder keeps the last duplicate key. Check the original
@@ -51,7 +49,7 @@ func checkJSONObject(decoder *json.Decoder, path []string) error {
 		}
 		key := token.(string) // The JSON decoder requires object keys to be strings.
 		if policyObject && seen[key] {
-			return validate.PolicyViolation(validate.RulePolicyNameDuplicate, strings.Join(path, "."), fmt.Sprintf("duplicate policy key %q", key))
+			return fmt.Errorf("%s: duplicate policy key %q", strings.Join(path, "."), key)
 		}
 		seen[key] = true
 		if err := checkJSONValue(decoder, append(path, key)); err != nil {

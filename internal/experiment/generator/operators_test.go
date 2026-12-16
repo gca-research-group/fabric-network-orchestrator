@@ -3,15 +3,21 @@ package generator
 import (
 	"errors"
 	"fmt"
+	"go/ast"
+	"go/parser"
+	"go/token"
 	"os"
 	"path/filepath"
 	"reflect"
+	"runtime"
+	"strconv"
 	"strings"
 	"testing"
 
 	"github.com/parquet-go/parquet-go"
 	"github.com/parquet-go/parquet-go/format"
 
+	"github.com/gca-research-group/fabric-network-orchestrator/internal/config"
 	"github.com/gca-research-group/fabric-network-orchestrator/internal/experiment/seed"
 
 	"github.com/gca-research-group/fabric-network-orchestrator/internal/spec"
@@ -84,54 +90,44 @@ channels:
         path: samples/chaincodes/go/private-agreement
 `
 
-var allRuleIDs = []validate.RuleID{
-	validate.RuleOutputDirectoryNameInvalid,
-	validate.RuleNetworkNameRequired,
-	validate.RuleNetworkNameInvalid,
-	validate.RuleOrganizationsRequired,
-	validate.RuleOrganizationNameRequired,
-	validate.RuleOrganizationDomainRequired,
-	validate.RuleOrganizationDomainDuplicate,
-	validate.RuleOrganizationUsersInvalid,
-	validate.RuleDomainInvalid,
-	validate.RuleCertificateAuthorityPortInvalid,
-	validate.RulePeerNameRequired,
-	validate.RulePeerSubdomainRequired,
-	validate.RulePeerPortInvalid,
-	validate.RulePeerInternalPortInvalid,
-	validate.RulePeerNameDuplicate,
-	validate.RulePeerSubdomainDuplicate,
-	validate.RuleOrdererNameRequired,
-	validate.RuleOrdererSubdomainRequired,
-	validate.RuleOrdererPortInvalid,
-	validate.RuleOrdererInternalPortInvalid,
-	validate.RuleOrdererNameDuplicate,
-	validate.RuleChaincodeNameRequired,
-	validate.RuleChaincodePathRequired,
-	validate.RuleChaincodeVersionRequired,
-	validate.RuleChaincodeNameDuplicate,
-	validate.RuleChaincodeLanguageUnsupported,
-	validate.RuleProfileOrganizationsRequired,
-	validate.RuleProfileNameRequired,
-	validate.RuleProfileNameDuplicate,
-	validate.RuleChannelProfileRequired,
-	validate.RuleChannelNameRequired,
-	validate.RuleChannelNameInvalid,
-	validate.RuleChannelNameDuplicate,
-	validate.RuleChannelProfileUndefined,
-	validate.RuleChannelCapabilityUnsupported,
-	validate.RuleApplicationCapabilityUnsupported,
-	validate.RuleOrdererCapabilityUnsupported,
-	validate.RuleOrganizationNameDuplicate,
-	validate.RulePeerVersionInvalid,
-	validate.RuleOrdererVersionInvalid,
-	validate.RuleOrdererTopologyRequired,
-	validate.RuleBootstrapOrganizationsMultiple,
-	validate.RuleConsensusTypeInvalid,
-	validate.RuleBFTFaultToleranceInvalid,
-	validate.RuleBFTOrderersInsufficient,
-	validate.RuleProfileOrganizationUndefined,
-	validate.RuleExposedPortConflict,
+// Read the source of truth so new validation rules cannot silently escape coverage.
+func allRuleIDs(t *testing.T) []validate.RuleID {
+	t.Helper()
+	_, source, _, ok := runtime.Caller(0)
+	if !ok {
+		t.Fatal("locate rule declarations")
+	}
+	file, err := parser.ParseFile(token.NewFileSet(), filepath.Join(filepath.Dir(source), "../../validate/rules.go"), nil, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var rules []validate.RuleID
+	ast.Inspect(file, func(node ast.Node) bool {
+		declaration, ok := node.(*ast.ValueSpec)
+		if !ok {
+			return true
+		}
+		ruleType, ok := declaration.Type.(*ast.Ident)
+		if !ok || ruleType.Name != "RuleID" {
+			return true
+		}
+		for _, value := range declaration.Values {
+			literal, ok := value.(*ast.BasicLit)
+			if !ok || literal.Kind != token.STRING {
+				t.Fatal("rule ID must be a string literal")
+			}
+			rule, err := strconv.Unquote(literal.Value)
+			if err != nil {
+				t.Fatal(err)
+			}
+			rules = append(rules, validate.RuleID(rule))
+		}
+		return false
+	})
+	if len(rules) == 0 {
+		t.Fatal("no rule IDs discovered")
+	}
+	return rules
 }
 
 func seedNode(t *testing.T) *yaml.Node {
@@ -159,6 +155,51 @@ func TestSeedIsValid(t *testing.T) {
 	}
 }
 
+func TestMutationsThroughConfigLoader(t *testing.T) {
+	for _, group := range operators {
+		for _, operator := range group {
+			t.Run(fmt.Sprintf("%s/%d", operator.RuleID, operator.Index), func(t *testing.T) {
+				for _, seedYAML := range []string{testSeedYAML, seed.YAML} {
+					node, err := yaml.FromBytes([]byte(seedYAML))
+					if err != nil {
+						t.Fatal(err)
+					}
+					operator.Apply(node.Document())
+					assertLoadedRules(t, node, []MutationOperator{operator})
+				}
+			})
+		}
+	}
+	if err := WalkCombinations(operators, 2, incompatibilities, func(combination []MutationOperator) error {
+		node := seedNode(t)
+		for _, operator := range combination {
+			operator.Apply(node.Document())
+		}
+		assertLoadedRules(t, node, combination)
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func assertLoadedRules(t *testing.T, node *yaml.Node, combination []MutationOperator) {
+	t.Helper()
+	data, err := node.ToBytes()
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = config.LoadConfigFromYAML(data)
+	actual := make(map[validate.RuleID]bool)
+	for _, violation := range validate.Errors(err) {
+		actual[violation.RuleID] = true
+	}
+	for _, operator := range combination {
+		if !actual[operator.RuleID] {
+			t.Fatalf("loaded combination %v did not trigger %s: %v", combinationRuleIDs(combination), operator.RuleID, err)
+		}
+	}
+}
+
 func TestBundledSeedSupportsEveryOperator(t *testing.T) {
 	for _, group := range operators {
 		for index, operator := range group {
@@ -183,16 +224,16 @@ func TestEveryOperatorTriggersDeclaredRule(t *testing.T) {
 	for _, group := range operators {
 		for index, operator := range group {
 			operator := operator
-			t.Run(string(operator.RuleID)+"/"+string(rune('0'+index)), func(t *testing.T) {
+			t.Run(fmt.Sprintf("%s/%d/%s", operator.RuleID, index, operator.Description), func(t *testing.T) {
 				node := seedNode(t)
 				operator.Apply(node.Document())
 				err := validate.Config(decodeConfig(t, node))
-				var validationError *validate.ValidationError
-				if !errors.As(err, &validationError) {
-					t.Fatalf("expected ValidationError, got %v", err)
+				found := false
+				for _, violation := range validate.Errors(err) {
+					found = found || violation.RuleID == operator.RuleID
 				}
-				if validationError.RuleID != operator.RuleID {
-					t.Fatalf("operator declares %s, triggered %s", operator.RuleID, validationError.RuleID)
+				if !found {
+					t.Fatalf("operator %s/%d (%s) did not trigger declared rule: %v", operator.RuleID, index, operator.Description, err)
 				}
 			})
 		}
@@ -213,7 +254,7 @@ func TestOperatorRegistryCoversEveryRuleOnce(t *testing.T) {
 		}
 		registered[groupRule]++
 	}
-	for _, ruleID := range allRuleIDs {
+	for _, ruleID := range allRuleIDs(t) {
 		if registered[ruleID] != 1 {
 			t.Errorf("rule %s registered %d times", ruleID, registered[ruleID])
 		}
@@ -478,7 +519,7 @@ func TestGeneratedCombinationsExcludeIncompatibleRules(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	for _, ruleID := range allRuleIDs {
+	for _, ruleID := range allRuleIDs(t) {
 		if !represented[ruleID] {
 			t.Errorf("rule %s is not represented by any generated combination", ruleID)
 		}
@@ -533,6 +574,7 @@ func TestGeneratedCombinationsTriggerEveryDeclaredRule(t *testing.T) {
 				return fmt.Errorf("combination %d (%v) did not trigger declared rule %s", index, combinationRuleIDs(combination), operator.RuleID)
 			}
 		}
+		assertLoadedRules(t, node, combination)
 		index++
 		return nil
 	})

@@ -1,10 +1,12 @@
 package generator
 
 import (
+	"fmt"
 	"strconv"
 
 	"github.com/gca-research-group/fabric-network-orchestrator/internal/validate"
 	"github.com/gca-research-group/fabric-network-orchestrator/internal/yaml"
+	yamlv3 "gopkg.in/yaml.v3"
 )
 
 var bftFaultToleranceInvalidOperators = []MutationOperator{{
@@ -12,19 +14,42 @@ var bftFaultToleranceInvalidOperators = []MutationOperator{{
 	Apply:  func(node *yaml.Node) { setBFTFaultTolerance(node, -1) },
 }}
 
-var bftOrderersInsufficientOperators = []MutationOperator{{
-	RuleID: validate.RuleBFTOrderersInsufficient,
-	Apply: func(node *yaml.Node) {
-		ordererCount := 0
-		for _, org := range node.GetValue("organizations").Content {
-			if orderers := (*yaml.Node)(org).GetValue("orderers"); orderers != nil {
-				ordererCount += len(orderers.Content)
+var bftOrderersInsufficientOperators = []MutationOperator{
+	{
+		RuleID: validate.RuleBFTOrderersInsufficient,
+		Apply: func(node *yaml.Node) {
+			ordererCount := 0
+			for _, org := range node.GetValue("organizations").Content {
+				if orderers := (*yaml.Node)(org).GetValue("orderers"); orderers != nil {
+					ordererCount += len(orderers.Content)
+				}
 			}
-		}
-		// Requesting tolerance n exceeds the capacity of an n-node topology.
-		setBFTFaultTolerance(node, ordererCount)
+			// Requesting tolerance n exceeds the capacity of an n-node topology.
+			setBFTFaultTolerance(node, ordererCount)
+		},
 	},
-}}
+	{RuleID: validate.RuleBFTOrderersInsufficient, Description: "zero orderers even with zero fault tolerance", IncompatibleRules: []validate.RuleID{
+		validate.RuleOrdererNameRequired, validate.RuleOrdererNameDuplicate, validate.RuleOrdererSubdomainRequired,
+		validate.RuleOrdererPortInvalid, validate.RuleOrdererInternalPortInvalid, validate.RuleOrdererVersionInvalid,
+		validate.RuleExposedPortConflict,
+	}, Apply: func(node *yaml.Node) {
+		setBFTFaultTolerance(node, 0)
+		for _, org := range node.GetValue("organizations").Content {
+			(*yaml.Node)(org).GetOrCreateValue("orderers", yaml.SequenceNode()).Content = nil
+		}
+	}},
+	{RuleID: validate.RuleBFTOrderersInsufficient, Description: "three orderers fall one short for f=1", Apply: func(node *yaml.Node) {
+		setBFTFaultTolerance(node, 1)
+		orderers := organization(node, "Org1").GetValue("orderers")
+		for len(orderers.Content) < 3 {
+			clone := (*yaml.Node)(orderers.Content[0]).Clone()
+			clone.GetValue("name").SetScalar(fmt.Sprintf("BoundaryOrderer%d", len(orderers.Content)), yaml.StringType)
+			clone.GetValue("subdomain").SetScalar(fmt.Sprintf("boundaryorderer%d", len(orderers.Content)), yaml.StringType)
+			clone.GetOrCreateValue("exposePort", yaml.ScalarNode("0")).SetScalar("0", yaml.IntType)
+			orderers.Content = append(orderers.Content, (*yamlv3.Node)(clone))
+		}
+	}},
+}
 
 func setBFTFaultTolerance(node *yaml.Node, tolerance int) {
 	consensus := profile(node, "DefaultProfile").GetOrCreateValue("consensus", yaml.MappingNode())

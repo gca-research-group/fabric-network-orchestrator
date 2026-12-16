@@ -1,6 +1,9 @@
 package generator
 
-import "github.com/gca-research-group/fabric-network-orchestrator/internal/yaml"
+import (
+	"github.com/gca-research-group/fabric-network-orchestrator/internal/validate"
+	"github.com/gca-research-group/fabric-network-orchestrator/internal/yaml"
+)
 
 func organization(node *yaml.Node, name string) *yaml.Node {
 	return node.GetValue("organizations").FindByValue("name", name)
@@ -34,4 +37,10 @@ func chaincode(node *yaml.Node, channelName, name string) *yaml.Node {
 		return (*yaml.Node)(chaincodes.Content[0])
 	}
 	return result
+}
+
+func scalarVariant(rule validate.RuleID, description, value string, scalarType yaml.ScalarType, target func(*yaml.Node) *yaml.Node) MutationOperator {
+	return MutationOperator{RuleID: rule, Description: description, Apply: func(node *yaml.Node) {
+		target(node).SetScalar(value, scalarType)
+	}}
 }
