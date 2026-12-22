@@ -1,16 +1,25 @@
 package generator
 
-import "github.com/gca-research-group/fabric-network-orchestrator/internal/validate"
+import (
+	"fmt"
+	"math/big"
+
+	"github.com/gca-research-group/fabric-network-orchestrator/internal/validate"
+)
 
 type IncompatibilityPolicy map[validate.RuleID][]validate.RuleID
 
 func countCombinations(groups [][]MutationOperator, combinationSize int, policy IncompatibilityPolicy) (int, error) {
-	count := 0
-	err := WalkCombinations(groups, combinationSize, policy, func([]MutationOperator) error {
-		count++
-		return nil
-	})
-	return count, err
+	if combinationSize <= 0 {
+		return 0, nil
+	}
+	counts := combinationCounts(groups, policy)
+	count := counts[min(combinationSize, len(counts)-1)]
+	limit := new(big.Int).SetUint64(uint64(^uint(0) >> 1))
+	if count.Cmp(limit) > 0 {
+		return 0, fmt.Errorf("scenario count %s exceeds maximum int %s", count, limit)
+	}
+	return int(count.Int64()), nil
 }
 
 func WalkCombinations(groups [][]MutationOperator, combinationSize int, policy IncompatibilityPolicy, visit func([]MutationOperator) error) error {

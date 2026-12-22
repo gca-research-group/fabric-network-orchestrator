@@ -28,7 +28,7 @@ func newRootCommand() *cobra.Command {
 		}
 		return err
 	})
-	command.AddCommand(newGenerateCommand(), newValidateCommand(), newSeedCommand())
+	command.AddCommand(newGenerateCommand(), newValidateCommand(), newSeedCommand(), newCountCommand())
 	return command
 }
 

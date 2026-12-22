@@ -10,10 +10,7 @@ The developer-only experiment runner is implemented under [`internal/experiment`
 
 ## Operator coverage and scenario counts
 
-There are **126 mutation operators across 52 validation rules**. An operator is
-one fault variant; a scenario is one validation test containing several mutations.
-The catalog below describes each available mutation operator.
-Use the bundled seed for coverage of every operator.
+There are **126 mutation operators across 52 validation rules**. An operator is one fault variant; a scenario is one validation test containing several mutations. The catalog below describes each available mutation operator. Use the bundled seed for coverage of every operator.
 
 | Mutations per scenario | Scenarios (validation tests) | Operator applications |
 | --- | --- | --- |
@@ -21,42 +18,70 @@ Use the bundled seed for coverage of every operator.
 | 2 | 7,465 | 14,930 |
 | 3 (default) | 279,524 | 838,572 |
 
-These exact totals come from the current generator registry and its compatibility
-checks. Validation executes one test per manifest row, not one test per operator
-application. The metadata field `mutationOperatorsUsed` counts applications
-across all scenarios; it is not the number of distinct available operators.
+These exact totals come from the current generator registry and its compatibility checks. Validation executes one test per manifest row, not one test per operator application. The metadata field `mutationOperatorsUsed` counts applications across all scenarios; it is not the number of distinct available operators.
+
+Print exact counts for every mutation count without a seed or any file writes:
+
+```bash
+go run ./cmd/experiment-runner count
+```
+
+The counter uses a memoized conflict-graph recurrence with interchangeable operators grouped into weighted vertices and disconnected components counted separately. Arbitrary-precision integers keep large totals exact. Generation uses the same counter for progress totals and reports an error if a total cannot fit its platform-sized `int` counters. Counting does not generate or validate configurations; these are manifest-row counts, not deduplicated YAML counts. Any seed accepted by generation must support every registered operator.
+
+| Mutation count | Exact scenarios |
+| --- | ---: |
+| ≤ 0 | 0 |
+| 1 | 126 |
+| 2 | 7,465 |
+| 3 | 279,524 |
+| 4 | 7,457,048 |
+| 5 | 151,186,772 |
+| 6 | 2,425,238,908 |
+| 7 | 31,639,799,174 |
+| 8 | 342,451,831,026 |
+| 9 | 3,121,494,463,023 |
+| 10 | 24,241,205,078,488 |
+| 11 | 161,856,098,622,799 |
+| 12 | 935,892,935,896,970 |
+| 13 | 4,713,513,329,252,112 |
+| 14 | 20,771,405,608,426,052 |
+| 15 | 80,378,136,547,501,476 |
+| 16 | 273,864,866,274,830,017 |
+| 17 | 823,199,112,012,774,381 |
+| 18 | 2,185,661,446,801,958,855 |
+| 19 | 5,128,853,525,442,481,375 |
+| 20 | 10,636,113,748,637,272,350 |
+| 21 | 19,478,168,532,053,830,378 |
+| 22 | 31,454,993,523,289,112,456 |
+| 23 | 44,694,266,671,812,189,300 |
+| 24 | 55,706,963,914,847,605,692 |
+| 25 | 60,660,928,501,122,716,136 |
+| 26 | 57,409,618,705,401,685,824 |
+| 27 | 46,906,990,422,030,811,008 |
+| 28 | 32,806,524,058,495,076,736 |
+| 29 | 19,425,535,317,345,758,976 |
+| 30 | 9,598,770,539,973,789,696 |
+| 31 | 3,882,226,633,787,851,776 |
+| 32 | 1,250,992,386,587,593,728 |
+| 33 | 308,677,171,959,023,616 |
+| 34 | 54,736,460,177,227,776 |
+| 35 | 6,206,894,567,129,088 |
+| 36 | 337,906,275,581,952 |
+| ≥ 37 | 0 |
+
+The current registry has 52 groups, but at most 36 can be selected compatibly. Existing generator behavior clamps mutation counts above 52 to 52 and produces no rows for nonpositive counts. The count command preserves those semantics.
 
 ### Seed support and rule changes
 
-Generation first checks that every registered operator can mutate the selected
-valid seed and trigger its declared rule. Missing targets and unsupported
-topologies are rejected before the corpus is written. The bundled seed is the
-reference topology; additional ordering organizations are supported by the
-topology operators.
+Generation first checks that every registered operator can mutate the selected valid seed and trigger its declared rule. Missing targets and unsupported topologies are rejected before the corpus is written. The bundled seed is the reference topology; additional ordering organizations are supported by the topology operators.
 
-Empty and whitespace-only network names, organization domains, channel names,
-policy types, and policy rules now use their existing `invalid` rule IDs. The
-separate `network.name.required`, `organization.domain.required`,
-`channel.name.required`, `policy.type.required`, and `policy.rule.required`
-IDs have been removed. Other required string fields reject whitespace-only
-values. Regenerate older manifests: removed rule IDs are no longer accepted,
-and some operators now normalize topology differently. Existing indexes within
-surviving rule groups are retained; new variants are appended.
+Empty and whitespace-only network names, organization domains, channel names, policy types, and policy rules now use their existing `invalid` rule IDs. The separate `network.name.required`, `organization.domain.required`, `channel.name.required`, `policy.type.required`, and `policy.rule.required` IDs have been removed. Other required string fields reject whitespace-only values. Regenerate older manifests: removed rule IDs are no longer accepted, and some operators now normalize topology differently. Existing indexes within surviving rule groups are retained; new variants are appended.
 
-A mutation targets a rule but can also cause dependent errors. For example,
-removing every orderer can leave ImplicitMeta policies without child groups.
-The runner requires every expected rule to be reported and permits additional
-errors. Mutation counts therefore describe selected operators, not the number
-of returned validation errors.
+A mutation targets a rule but can also cause dependent errors. For example, removing every orderer can leave ImplicitMeta policies without child groups. The runner requires every expected rule to be reported and permits additional errors. Mutation counts therefore describe selected operators, not the number of returned validation errors.
 
 ### Mutations performed by each operator
 
-Rule indexes match the README validation table. Operator indexes are zero-based
-and match the `operatorIndex` stored in each scenario manifest. Each row describes
-one registered operator, including any supporting topology changes. Targets refer
-to the seed names; channel and chaincode lookup falls back to the first entry
-when the named entry is absent. CA means certificate authority. Policy operators
-create or update the named policy entry and set both its type and rule.
+Rule indexes match the README validation table. Operator indexes are zero-based and match the `operatorIndex` stored in each scenario manifest. Each row describes one registered operator, including any supporting topology changes. Targets refer to the seed names; channel and chaincode lookup falls back to the first entry when the named entry is absent. CA means certificate authority. Policy operators create or update the named policy entry and set both its type and rule.
 
 | Rule index | Rule ID | Operator index | Mutation |
 | --- | --- | --- | --- |

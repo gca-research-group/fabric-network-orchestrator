@@ -154,8 +154,7 @@ channels:
     profile: DefaultProfile
 ```
 
-For organisation and profile policies, see the [policy configuration reference](docs/policies.md)
-and [complete policy example](samples/network-with-policies.yml).
+For organisation and profile policies, see the [policy configuration reference](docs/policies.md) and [complete policy example](samples/network-with-policies.yml).
 
 ## Validation Constraints
 
@@ -231,9 +230,7 @@ For BFT, an omitted `bft` block or `faultTolerance` defaults to `1`, requiring a
 
 ## Experiment Runner
 
-The developer-only runner generates mutated configurations from a valid seed and
-checks whether validation reports the expected rule IDs. Each scenario selects
-one operator per rule from compatible rule groups (three mutations by default).
+The developer-only runner generates mutated configurations from a valid seed and checks whether validation reports the expected rule IDs. Each scenario selects one operator per rule from compatible rule groups (three mutations by default).
 
 Run from the repository root:
 
@@ -243,8 +240,7 @@ go run ./cmd/experiment-runner generate --seed seed.yaml --mutation-count 3 --ou
 go run ./cmd/experiment-runner validate --output output
 ```
 
-See the [experiment runner guide](docs/experiment-runner.md) for mutations performed
-by each operator, output formats, and command options.
+See the [experiment runner guide](docs/experiment-runner.md) for mutations performed by each operator, output formats, and command options.
 
 ## Samples
 
