@@ -22,7 +22,7 @@ func NewTools(currentOrganization config.Organization, organizations []config.Or
 
 	volumes := []*yaml.Node{
 		yaml.ScalarNode(fmt.Sprintf("./configtx.yml:%s/configtx.yml", constants.DEFAULT_FABRIC_DIRECTORY)),
-		yaml.ScalarNode(fmt.Sprintf("./%s/data/channels:%s/channels", domain, constants.DEFAULT_FABRIC_DIRECTORY)),
+		yaml.ScalarNode(fmt.Sprintf("./data/channels:%s/channels", constants.DEFAULT_FABRIC_DIRECTORY)),
 
 		yaml.ScalarNode(fmt.Sprintf("./%[1]s/data/certificate-authority/organizations:%[2]s/%[1]s", domain, constants.DEFAULT_FABRIC_DIRECTORY)),
 	}
@@ -33,6 +33,13 @@ func NewTools(currentOrganization config.Organization, organizations []config.Or
 		}
 
 		if len(organization.Orderers) > 0 {
+			ordererHostDir := fmt.Sprintf("./%[1]s/data/certificate-authority/organizations/ordererOrganizations/%[1]s", organization.Domain)
+			ordererContainerDir := fmt.Sprintf("%[1]s/%[2]s/ordererOrganizations/%[2]s", constants.DEFAULT_FABRIC_DIRECTORY, organization.Domain)
+
+			volumes = append(volumes, yaml.ScalarNode(fmt.Sprintf("%s/msp/cacerts:%s/msp/cacerts", ordererHostDir, ordererContainerDir)))
+			volumes = append(volumes, yaml.ScalarNode(fmt.Sprintf("%s/msp/tlscacerts:%s/msp/tlscacerts", ordererHostDir, ordererContainerDir)))
+			volumes = append(volumes, yaml.ScalarNode(fmt.Sprintf("%s/msp/config.yaml:%s/msp/config.yaml", ordererHostDir, ordererContainerDir)))
+
 			for _, orderer := range organization.Orderers {
 
 				ordererHostDir := fmt.Sprintf("./%[1]s/data/certificate-authority/organizations/ordererOrganizations/%[1]s/orderers/%[2]s.%[1]s", organization.Domain, orderer.Subdomain)

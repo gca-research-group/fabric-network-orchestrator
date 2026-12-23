@@ -1,0 +1,36 @@
+output: output/network-with-two-orderers
+network: network-with-two-orderers
+
+capabilities:
+  channel: V2_0
+  orderer: V2_0
+  application: V2_5
+
+organizations:
+  - name: Org1
+    domain: org1.network-with-two-orderers.com
+    orderers:
+      - name: Orderer
+        subdomain: orderer
+    peers:
+      - name: Peer0
+        subdomain: peer0
+
+  - name: Org2
+    domain: org2.network-with-two-orderers.com
+    orderers:
+      - name: Orderer
+        subdomain: orderer
+    peers:
+      - name: Peer0
+        subdomain: peer0
+
+profiles:
+  - name: DefaultProfile
+    organizations:
+      - Org1
+      - Org2
+
+channels:
+  - name: defaultchannel
+    profile: DefaultProfile
