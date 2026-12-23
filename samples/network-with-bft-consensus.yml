@@ -1,0 +1,92 @@
+output: output/network-with-bft-consensus
+network: network-with-bft-consensus
+
+chaincodes:
+  - &asset
+    name: Asset
+    path: chaincodes/asset
+    version: "1.0"
+
+  - &product
+    name: Product
+    path: chaincodes/product
+    version: "1.0"
+    signaturePolicy: AND("Org1MSP.peer", "Org2MSP.peer", "Org3MSP.peer", "Org4MSP.peer")
+
+  - &privateagreement
+    name: PrivateAgreement
+    path: chaincodes/private-agreement
+    version: "1.0"
+    collectionsConfig: chaincodes/private-agreement/collections_config.json
+
+capabilities:
+  channel: V3_0
+  orderer: V2_0
+  application: V2_5
+
+organizations:
+  - name: Org1
+    domain: org1.network-with-bft-consensus.com
+    orderers:
+      - name: Orderer0
+        subdomain: orderer0
+        version: 3.1.4
+    peers:
+      - name: Peer0
+        subdomain: peer0
+        exposePort: 7051
+        version: 3.1.4
+
+  - name: Org2
+    domain: org2.network-with-bft-consensus.com
+    orderers:
+      - name: Orderer0
+        subdomain: orderer0
+        version: 3.1.4
+    peers:
+      - name: Peer0
+        subdomain: peer0
+        exposePort: 8051
+        version: 3.1.4
+
+  - name: Org3
+    domain: org3.network-with-bft-consensus.com
+    orderers:
+      - name: Orderer0
+        subdomain: orderer0
+        version: 3.1.4
+    peers:
+      - name: Peer0
+        subdomain: peer0
+        exposePort: 9051
+        version: 3.1.4
+
+  - name: Org4
+    domain: org4.network-with-bft-consensus.com
+    orderers:
+      - name: Orderer0
+        subdomain: orderer0
+        version: 3.1.4
+    peers:
+      - name: Peer0
+        subdomain: peer0
+        exposePort: 10051
+        version: 3.1.4
+
+profiles:
+  - name: DefaultProfile
+    consensus:
+      type: BFT
+    organizations:
+      - Org1
+      - Org2
+      - Org3
+      - Org4
+
+channels:
+  - name: defaultchannel
+    profile: DefaultProfile
+    chaincodes:
+      - *asset
+      - *product
+      - *privateagreement
