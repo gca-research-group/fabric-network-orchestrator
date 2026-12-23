@@ -1,11 +1,48 @@
 package configtx
 
 import (
+	"fmt"
 	"reflect"
 	"testing"
 
 	"github.com/gca-research-group/fabric-network-orchestrator/internal/config"
 )
+
+func TestBFTConsenterIDsAreUniqueAcrossOrganizations(t *testing.T) {
+	for _, counts := range [][]int{{1, 1, 1, 1}, {2, 0, 2}} {
+		t.Run(fmt.Sprint(counts), func(t *testing.T) {
+			cfg := artifactConfig(t)
+			template := cfg.Organizations[0]
+			cfg.Organizations = nil
+			cfg.Profiles[0].Organizations = nil
+			cfg.Profiles[0].Consensus.Type = "BFT"
+			for i, count := range counts {
+				org := template
+				org.Name = fmt.Sprintf("Org%d", i+1)
+				org.Domain = fmt.Sprintf("org%d.example.org", i+1)
+				org.Orderers = nil
+				for j := 0; j < count; j++ {
+					orderer := template.Orderers[0]
+					orderer.Name = fmt.Sprintf("Orderer%d", j)
+					orderer.Subdomain = fmt.Sprintf("orderer%d", j)
+					org.Orderers = append(org.Orderers, orderer)
+				}
+				cfg.Organizations = append(cfg.Organizations, org)
+				cfg.Profiles[0].Organizations = append(cfg.Profiles[0].Organizations, org.Name)
+			}
+			profiles := object(t, artifactMap(t, cfg)["Profiles"])
+			orderer := object(t, object(t, profiles["Default"])["Orderer"])
+			consenters := orderer[ConsenterMappingKey].([]any)
+			var ids []any
+			for _, consenter := range consenters {
+				ids = append(ids, object(t, consenter)[IDKey])
+			}
+			if !reflect.DeepEqual(ids, []any{1, 2, 3, 4}) {
+				t.Fatalf("expected unique channel-wide IDs [1 2 3 4], got %v", ids)
+			}
+		})
+	}
+}
 
 func TestProfileOrderersRespectMembership(t *testing.T) {
 	for _, consensus := range []string{"etcdraft", "BFT"} {

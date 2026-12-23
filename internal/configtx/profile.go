@@ -113,12 +113,12 @@ func BuildSmartBFT(organizations []config.Organization) []*yaml.Node {
 	var nodes []*yaml.Node
 
 	for _, organization := range organizations {
-		for index, orderer := range organization.Orderers {
+		for _, orderer := range organization.Orderers {
 			mspID := membership.OrdererMSPID(organization)
 			nodes = append(nodes,
 				yaml.MappingNode(
 					yaml.ScalarNode(IDKey),
-					yaml.ScalarNode(strconv.Itoa(index+1)),
+					yaml.ScalarNode(strconv.Itoa(len(nodes)+1)),
 					yaml.ScalarNode(MSPIDKey),
 					yaml.ScalarNode(mspID),
 					yaml.ScalarNode(HostKey),
