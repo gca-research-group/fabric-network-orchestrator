@@ -114,7 +114,7 @@ A specified peer version must meet the stricter minimum required by the channel 
 
 The version must contain one to three numeric components. See the binary-version comparison behavior below.
 
-## Orderers (7 rules)
+## Orderers (6 rules)
 
 ### Empty Orderer Name (`orderer.name.required`)
 
@@ -148,13 +148,15 @@ A specified orderer version must meet the stricter minimum required by the chann
 
 The version must contain one to three numeric components. See the binary-version comparison behavior below.
 
-### No Orderer Topology (`orderer.topology.required`)
+## Profiles (8 rules)
 
-At least one orderer must exist anywhere in the configuration.
+### Profile Requires Orderers (`profile.orderers.required`)
 
-**Formal:** `Σ |o.Orderers| ≥ 1`, summed over all configured organizations.
+Each profile must include at least one organization with an orderer.
 
-## Profiles (7 rules)
+**Formal:** `∀ pr ∈ C.Profiles, Σ |o.Orderers| ≥ 1`, summed over configured organizations whose names appear in `pr.Organizations`.
+
+If no profiles are configured, the configuration must still contain at least one orderer.
 
 ### Empty Profile Name (`profile.name.required`)
 

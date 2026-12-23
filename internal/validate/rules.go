@@ -40,7 +40,7 @@ const (
 	RuleOrganizationNameDuplicate          RuleID = "organization.name.duplicate"
 	RulePeerVersionInvalid                 RuleID = "peer.version.invalid"
 	RuleOrdererVersionInvalid              RuleID = "orderer.version.invalid"
-	RuleOrdererTopologyRequired            RuleID = "orderer.topology.required"
+	RuleProfileOrderersRequired            RuleID = "profile.orderers.required"
 	RuleBootstrapOrganizationsMultiple     RuleID = "organization.bootstrap.multiple"
 	RuleConsensusTypeInvalid               RuleID = "profile.consensus-type.invalid"
 	RuleBFTFaultToleranceInvalid           RuleID = "profile.bft.fault-tolerance.invalid"

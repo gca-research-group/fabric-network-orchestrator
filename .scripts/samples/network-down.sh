@@ -12,5 +12,5 @@ configs=(
 
 for config in "${configs[@]}"; do
   echo "******* ${config} *******"
-  go run cmd/cli/main.go network down --config samples/${config}.yml
+  go run cmd/fno/main.go network down --config samples/${config}.yml
 done

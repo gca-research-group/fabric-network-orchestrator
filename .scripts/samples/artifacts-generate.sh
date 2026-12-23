@@ -12,5 +12,5 @@ configs=(
 
 for config in "${configs[@]}"; do
   echo "******* ${config} *******"
-  go run cmd/cli/main.go artifacts generate --config samples/${config}.yml
+  go run cmd/fno/main.go artifacts generate --config samples/${config}.yml
 done

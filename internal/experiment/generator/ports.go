@@ -112,7 +112,7 @@ func collisionVariant(description, firstOrg, firstService, secondOrg, secondServ
 		case "ca":
 			operator.IncompatibleRules = append(operator.IncompatibleRules, validate.RuleCertificateAuthorityPortInvalid)
 		case "orderer":
-			operator.IncompatibleRules = append(operator.IncompatibleRules, validate.RuleOrdererPortInvalid, validate.RuleOrdererTopologyRequired)
+			operator.IncompatibleRules = append(operator.IncompatibleRules, validate.RuleOrdererPortInvalid, validate.RuleProfileOrderersRequired)
 		}
 	}
 	return operator

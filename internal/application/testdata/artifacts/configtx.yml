@@ -85,6 +85,10 @@ Profiles:
           Type: ImplicitMeta
           Rule: "ANY Writers"
       <<: *OrdererDefaults
+      Organizations:
+        - *Org1Orderer
+      Addresses:
+        - orderer.org1.example.org:7050
       OrdererType: etcdraft
       BatchTimeout: 2s
       BatchSize:

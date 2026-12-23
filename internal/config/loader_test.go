@@ -274,7 +274,7 @@ func TestInvalidConfigurations(t *testing.T) {
 			modify: func(c *Config) {
 				c.Organizations[0].Orderers = []Orderer{}
 			},
-			expectError: formatError("orderer.topology.required", "No Orderer Topology", "at least one orderer must be configured"),
+			expectError: formatError("profile.orderers.required", "Profile Requires Orderers", "profile TwoOrgsChannel must include at least one organization with an orderer"),
 		},
 		{
 			name: "Multiple bootstrap organizations",

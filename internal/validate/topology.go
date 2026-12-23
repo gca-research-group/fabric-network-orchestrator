@@ -2,15 +2,21 @@ package validate
 
 import (
 	"errors"
+	"fmt"
 	"github.com/gca-research-group/fabric-network-orchestrator/internal/spec"
+	"slices"
 )
 
-func NoOrdererTopologyFn(hasOrderer bool) error {
+func ProfileRequiresOrderersFn(hasOrderer bool, profileName string) error {
 	if !hasOrderer {
+		detail := "at least one orderer must be configured"
+		if profileName != "" {
+			detail = fmt.Sprintf("profile %s must include at least one organization with an orderer", profileName)
+		}
 		return &ValidationError{
-			RuleID: RuleOrdererTopologyRequired,
-			Rule:   "No Orderer Topology",
-			Detail: "at least one orderer must be configured",
+			RuleID: RuleProfileOrderersRequired,
+			Rule:   "Profile Requires Orderers",
+			Detail: detail,
 		}
 	}
 
@@ -30,10 +36,8 @@ func ValidateTopologyFn(configuration spec.Config) error {
 	exposedPorts := make(map[int]portOwner)
 	bootstrapCount := 0
 	hasOrderer := false
-	ordererCount := 0
 
 	for _, organization := range configuration.Organizations {
-		ordererCount += len(organization.Orderers)
 		collect(DuplicateOrganizationNameFn(organization, organizationNames))
 		collect(DuplicateOrganizationDomainFn(organization, organizationDomains))
 
@@ -66,10 +70,19 @@ func ValidateTopologyFn(configuration spec.Config) error {
 		}
 	}
 
-	collect(NoOrdererTopologyFn(hasOrderer))
+	if len(configuration.Profiles) == 0 {
+		collect(ProfileRequiresOrderersFn(hasOrderer, ""))
+	}
 	collect(MultipleBootstrapOrganizationsFn(bootstrapCount))
 
 	for _, profile := range configuration.Profiles {
+		ordererCount := 0
+		for _, organization := range configuration.Organizations {
+			if slices.Contains(profile.Organizations, organization.Name) {
+				ordererCount += len(organization.Orderers)
+			}
+		}
+		collect(ProfileRequiresOrderersFn(ordererCount > 0, profile.Name))
 		collect(InvalidConsensusTypeFn(profile))
 		collect(InvalidBFTFaultToleranceFn(profile))
 		collect(InsufficientBFTOrderersFn(profile, ordererCount))

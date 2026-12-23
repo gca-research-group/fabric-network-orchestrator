@@ -25,7 +25,7 @@ func TestConfigReturnsAllValidationErrors(t *testing.T) {
 		RuleChannelCapabilityUnsupported,
 		RuleApplicationCapabilityUnsupported,
 		RuleOrdererCapabilityUnsupported,
-		RuleOrdererTopologyRequired,
+		RuleProfileOrderersRequired,
 	}
 
 	for _, ruleID := range want {

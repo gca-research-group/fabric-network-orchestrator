@@ -96,6 +96,6 @@ func policyNameVariant(description, name string) MutationOperator {
 
 func crossMembershipVariant(scope, expression string) MutationOperator {
 	operator := namedPolicyVariant(validate.RulePolicyMSPOutOfScope, "MSP belongs to the other membership role", policyOrganization, scope, "OutsideMSP", "Signature", expression)
-	operator.IncompatibleRules = []validate.RuleID{validate.RuleOrganizationNameRequired, validate.RuleOrdererTopologyRequired, validate.RuleBFTOrderersInsufficient}
+	operator.IncompatibleRules = []validate.RuleID{validate.RuleOrganizationNameRequired, validate.RuleProfileOrderersRequired, validate.RuleBFTOrderersInsufficient}
 	return operator
 }

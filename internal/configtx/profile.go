@@ -2,6 +2,7 @@ package configtx
 
 import (
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -25,19 +26,8 @@ func NewProfile(
 	applicationOrganizations []*yaml.Node,
 	appCapability *yaml.Node,
 ) *ProfileNode {
-	ordererSettings := []*yaml.Node{
-		yaml.ScalarNode(PoliciesKey), policiesNode(profile.Policies.Orderer),
-		yaml.ScalarNode("<<"),
-		yaml.AliasNode(OrdererDefaultsKey, orderer.WithAnchor(OrdererDefaultsKey)),
-	}
-
-	if strings.EqualFold(profile.Consensus.Type, etcdraftKey) {
-		ordererSettings = append(ordererSettings, yaml.ScalarNode(OrdererTypeKey), yaml.ScalarNode(etcdraftKey))
-		ordererSettings = append(ordererSettings, BuildRaft(organizations)...)
-	} else {
-		ordererSettings = append(ordererSettings, yaml.ScalarNode(OrdererTypeKey), yaml.ScalarNode(BFTKey))
-		ordererSettings = append(ordererSettings, BuildSmartBFT(organizations)...)
-	}
+	profileOrganizations := selectProfileOrganizations(profile, organizations)
+	ordererSettings := profileOrdererSettings(profile, profileOrganizations, orderer)
 
 	node := yaml.MappingNode(yaml.ScalarNode(profile.Name),
 		yaml.MappingNode(
@@ -66,6 +56,57 @@ func NewProfile(
 	)
 
 	return &ProfileNode{node}
+}
+
+func selectProfileOrganizations(profile config.Profile, organizations []config.Organization) []config.Organization {
+	var selected []config.Organization
+	for _, organization := range organizations {
+		if slices.Contains(profile.Organizations, organization.Name) {
+			selected = append(selected, organization)
+		}
+	}
+	return selected
+}
+
+func profileOrdererSettings(profile config.Profile, organizations []config.Organization, orderer *OrdererNode) []*yaml.Node {
+	var addresses []*yaml.Node
+	ordererNames := make(map[string]bool)
+	for _, organization := range organizations {
+		ordererNames[organization.Name+"Orderer"] = true
+		for _, node := range organization.Orderers {
+			addresses = append(addresses, yaml.ScalarNode(fmt.Sprintf("%s.%s:%d", node.Subdomain, organization.Domain, node.Port)))
+		}
+	}
+
+	var ordererOrganizations []*yaml.Node
+	if aliases := orderer.GetValue(OrganizationsKey); aliases != nil {
+		for _, alias := range aliases.Content {
+			if ordererNames[alias.Value] {
+				ordererOrganizations = append(ordererOrganizations, (*yaml.Node)(alias))
+			}
+		}
+	}
+
+	ordererSettings := []*yaml.Node{
+		yaml.ScalarNode(PoliciesKey), policiesNode(profile.Policies.Orderer),
+		yaml.ScalarNode("<<"),
+		yaml.AliasNode(OrdererDefaultsKey, orderer.WithAnchor(OrdererDefaultsKey)),
+		yaml.ScalarNode(OrganizationsKey), yaml.SequenceNode(ordererOrganizations...),
+	}
+	// Addresses is omitted by the shared orderer settings for channel V3_0.
+	if orderer.GetValue(AddressesKey) != nil {
+		ordererSettings = append(ordererSettings, yaml.ScalarNode(AddressesKey), yaml.SequenceNode(addresses...))
+	}
+
+	if strings.EqualFold(profile.Consensus.Type, etcdraftKey) {
+		ordererSettings = append(ordererSettings, yaml.ScalarNode(OrdererTypeKey), yaml.ScalarNode(etcdraftKey))
+		ordererSettings = append(ordererSettings, BuildRaft(organizations)...)
+	} else {
+		ordererSettings = append(ordererSettings, yaml.ScalarNode(OrdererTypeKey), yaml.ScalarNode(BFTKey))
+		ordererSettings = append(ordererSettings, BuildSmartBFT(organizations)...)
+	}
+
+	return ordererSettings
 }
 
 func BuildSmartBFT(organizations []config.Organization) []*yaml.Node {

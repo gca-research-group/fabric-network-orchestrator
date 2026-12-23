@@ -138,7 +138,7 @@ Rule indexes match the README validation table. Operator indexes are zero-based 
 | 24 | `orderer.version.invalid` | 0 | Set Org1/Orderer's `version` to `1.4.0`. |
 | 24 | `orderer.version.invalid` | 1 | Set Org1/Orderer's `version` to `999oops`. |
 | 24 | `orderer.version.invalid` | 2 | Set Org1/Orderer's `version` to `3.0.0.1`. |
-| 25 | `orderer.topology.required` | 0 | Clear every organization's `orderers` list. |
+| 25 | `profile.orderers.required` | 0 | Clear every organization's `orderers` list. |
 | 26 | `chaincode.name.required` | 0 | Set defaultchannel/Asset's `name` to `""`. |
 | 26 | `chaincode.name.required` | 1 | Set defaultchannel/Asset's `name` to `" "` (whitespace only). |
 | 27 | `chaincode.path.required` | 0 | Set defaultchannel/Asset's `path` to `""`. |

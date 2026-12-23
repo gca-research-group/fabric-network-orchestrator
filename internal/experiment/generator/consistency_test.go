@@ -27,7 +27,7 @@ func seedWithAdditionalOrderer(t *testing.T) *yaml.Node {
 	return n
 }
 func TestTopologyOperatorsWithMultipleOrderingOrganizations(t *testing.T) {
-	for _, m := range []ScenarioMutation{{Rule: validate.RuleOrdererTopologyRequired}, {Rule: validate.RuleOrganizationOrdererPoliciesInvalid}, {Rule: validate.RuleBFTOrderersInsufficient, OperatorIndex: 2}} {
+	for _, m := range []ScenarioMutation{{Rule: validate.RuleProfileOrderersRequired}, {Rule: validate.RuleOrganizationOrdererPoliciesInvalid}, {Rule: validate.RuleBFTOrderersInsufficient, OperatorIndex: 2}} {
 		t.Run(string(m.Rule), func(t *testing.T) {
 			n := seedWithAdditionalOrderer(t)
 			op, _ := FindMutationOperator(m)

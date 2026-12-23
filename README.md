@@ -186,7 +186,7 @@ FNO validates specifications before deployment using the following 52 rules. The
 | 22 | Orderers | `orderer.port.invalid` | Explicit orderer exposed ports must be in the TCP range. |
 | 23 | Orderers | `orderer.internal-port.invalid` | Explicit orderer internal ports must be in the TCP range. |
 | 24 | Orderers | `orderer.version.invalid` | A configured orderer version must contain one to three numeric components and satisfy the stricter minimum required by the channel and orderer capabilities. |
-| 25 | Orderers | `orderer.topology.required` | The topology must contain at least one orderer. |
+| 25 | Profiles | `profile.orderers.required` | Each profile must include at least one organization with an orderer. |
 | 26 | Chaincodes | `chaincode.name.required` | Every chaincode must have a nonblank name. |
 | 27 | Chaincodes | `chaincode.path.required` | Every chaincode must have a nonblank source path. |
 | 28 | Chaincodes | `chaincode.version.required` | Every chaincode must have a nonblank version. |

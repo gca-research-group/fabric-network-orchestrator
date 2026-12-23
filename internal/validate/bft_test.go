@@ -23,7 +23,7 @@ func TestConfigBFTOrdererCapacity(t *testing.T) {
 		{"overflow safe", int(^uint(0) >> 1), 4, RuleBFTOrderersInsufficient},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
-			c := spec.Config{Organizations: []spec.Organization{{Name: "ApplicationOrg"}, {Name: "OrderingOrg", Orderers: make([]spec.Orderer, tt.orderers)}}, Profiles: []spec.Profile{{Name: "BFTProfile", Organizations: []string{"ApplicationOrg"}, Consensus: spec.Consensus{Type: "BFT", BFT: &spec.BFTOptions{FaultTolerance: &tt.f}}}}}
+			c := spec.Config{Organizations: []spec.Organization{{Name: "ApplicationOrg"}, {Name: "OrderingOrg", Orderers: make([]spec.Orderer, tt.orderers)}, {Name: "OutsideOrg", Orderers: make([]spec.Orderer, 10)}}, Profiles: []spec.Profile{{Name: "BFTProfile", Organizations: []string{"ApplicationOrg", "OrderingOrg"}, Consensus: spec.Consensus{Type: "BFT", BFT: &spec.BFTOptions{FaultTolerance: &tt.f}}}}}
 			var got RuleID
 			for _, err := range Errors(Config(c)) {
 				if err.RuleID == RuleBFTFaultToleranceInvalid || err.RuleID == RuleBFTOrderersInsufficient {

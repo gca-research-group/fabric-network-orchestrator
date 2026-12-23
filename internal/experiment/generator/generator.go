@@ -81,7 +81,7 @@ var operators = indexOperators(append(policyOperators, [][]MutationOperator{
 	peerNameRequiredOperators,
 	ordererNameRequiredOperators,
 	chaincodeNameRequiredOperators,
-	ordererTopologyRequiredOperators,
+	profileOrderersRequiredOperators,
 	organizationNameRequiredOperators,
 	profileOrganizationsRequiredOperators,
 	profileNameRequiredOperators,
@@ -146,7 +146,7 @@ var incompatibilities = IncompatibilityPolicy{
 		validate.RuleOrdererNameDuplicate,
 		validate.RuleOrdererInternalPortInvalid,
 	},
-	validate.RuleOrdererTopologyRequired: {
+	validate.RuleProfileOrderersRequired: {
 		validate.RuleOrdererNameRequired,
 		validate.RuleOrdererNameDuplicate,
 		validate.RuleOrdererSubdomainRequired,
