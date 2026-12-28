@@ -63,8 +63,10 @@ func ValidateTopologyFn(configuration spec.Config) error {
 		}
 
 		ordererNames := make(map[string]struct{})
+		ordererSubdomains := make(map[string]struct{})
 		for _, orderer := range organization.Orderers {
 			collect(DuplicateOrdererNameFn(orderer, organization.Name, ordererNames))
+			collect(DuplicateOrdererSubdomainFn(orderer, organization.Name, ordererSubdomains))
 			collect(InvalidOrdererVersionFn(orderer, organization.Name, configuration.Capabilities.Channel, configuration.Capabilities.Orderer))
 			collect(ExposedPortConflictFn(orderer.ExposePort, portOwner{ownerType: "orderer", name: orderer.Name}, exposedPorts))
 		}

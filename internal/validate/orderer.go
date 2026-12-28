@@ -10,6 +10,10 @@ func DuplicateOrdererNameFn(o spec.Orderer, org string, seen map[string]struct{}
 	return duplicateValue(o.Name, seen, RuleOrdererNameDuplicate, "Duplicate Orderer Name", fmt.Sprintf("duplicate orderer name in organization %s: %s", org, o.Name))
 }
 
+func DuplicateOrdererSubdomainFn(o spec.Orderer, org string, seen map[string]struct{}) error {
+	return duplicateValue(o.Subdomain, seen, RuleOrdererSubdomainDuplicate, "Duplicate Orderer Subdomain", fmt.Sprintf("duplicate orderer subdomain in organization %s: %s", org, o.Subdomain))
+}
+
 func EmptyOrdererNameFn(orderer spec.Orderer, index int, organizationName string) error {
 	if strings.TrimSpace(orderer.Name) == "" {
 		return &ValidationError{

@@ -22,6 +22,7 @@ const (
 	RuleOrdererPortInvalid                 RuleID = "orderer.port.invalid"
 	RuleOrdererInternalPortInvalid         RuleID = "orderer.internal-port.invalid"
 	RuleOrdererNameDuplicate               RuleID = "orderer.name.duplicate"
+	RuleOrdererSubdomainDuplicate          RuleID = "orderer.subdomain.duplicate"
 	RuleChaincodeNameRequired              RuleID = "chaincode.name.required"
 	RuleChaincodePathRequired              RuleID = "chaincode.path.required"
 	RuleChaincodeVersionRequired           RuleID = "chaincode.version.required"

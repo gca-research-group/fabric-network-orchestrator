@@ -37,11 +37,11 @@ func TestTopologyOperatorsWithMultipleOrderingOrganizations(t *testing.T) {
 	}
 }
 func TestOperatorsAvoidIndependentSideEffects(t *testing.T) {
-	for _, rule := range []validate.RuleID{validate.RuleOrdererNameDuplicate, validate.RuleOrganizationOrdererPoliciesInvalid} {
+	for _, rule := range []validate.RuleID{validate.RuleOrdererNameDuplicate, validate.RuleOrdererSubdomainDuplicate, validate.RuleOrganizationOrdererPoliciesInvalid} {
 		t.Run(string(rule), func(t *testing.T) {
 			n := seedNode(t)
 			op, _ := FindMutationOperator(ScenarioMutation{Rule: rule})
-			if rule == validate.RuleOrdererNameDuplicate {
+			if rule == validate.RuleOrdererNameDuplicate || rule == validate.RuleOrdererSubdomainDuplicate {
 				orderer(n.Document(), "Org1", "Orderer").GetOrCreateValue("exposePort", yaml.ScalarNode("0")).SetScalar("7050", yaml.IntType)
 			}
 			op.Apply(n.Document())

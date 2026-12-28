@@ -10,13 +10,13 @@ The developer-only experiment runner is implemented under [`internal/experiment`
 
 ## Operator coverage and scenario counts
 
-There are **126 mutation operators across 52 validation rules**. An operator is one fault variant; a scenario is one validation test containing several mutations. The catalog below describes each available mutation operator. Use the bundled seed for coverage of every operator.
+There are **127 mutation operators across 53 validation rules**. An operator is one fault variant; a scenario is one validation test containing several mutations. The catalog below describes each available mutation operator. Use the bundled seed for coverage of every operator.
 
 | Mutations per scenario | Scenarios (validation tests) | Operator applications |
 | --- | --- | --- |
-| 1 | 126 | 126 |
-| 2 | 7,465 | 14,930 |
-| 3 (default) | 279,524 | 838,572 |
+| 1 | 127 | 127 |
+| 2 | 7,586 | 15,172 |
+| 3 (default) | 286,492 | 859,476 |
 
 These exact totals come from the current generator registry and its compatibility checks. Validation executes one test per manifest row, not one test per operator application. The metadata field `mutationOperatorsUsed` counts applications across all scenarios; it is not the number of distinct available operators.
 
@@ -31,45 +31,45 @@ The counter uses a memoized conflict-graph recurrence with interchangeable opera
 | Mutation count | Exact scenarios |
 | --- | ---: |
 | ≤ 0 | 0 |
-| 1 | 126 |
-| 2 | 7,465 |
-| 3 | 279,524 |
-| 4 | 7,457,048 |
-| 5 | 151,186,772 |
-| 6 | 2,425,238,908 |
-| 7 | 31,639,799,174 |
-| 8 | 342,451,831,026 |
-| 9 | 3,121,494,463,023 |
-| 10 | 24,241,205,078,488 |
-| 11 | 161,856,098,622,799 |
-| 12 | 935,892,935,896,970 |
-| 13 | 4,713,513,329,252,112 |
-| 14 | 20,771,405,608,426,052 |
-| 15 | 80,378,136,547,501,476 |
-| 16 | 273,864,866,274,830,017 |
-| 17 | 823,199,112,012,774,381 |
-| 18 | 2,185,661,446,801,958,855 |
-| 19 | 5,128,853,525,442,481,375 |
-| 20 | 10,636,113,748,637,272,350 |
-| 21 | 19,478,168,532,053,830,378 |
-| 22 | 31,454,993,523,289,112,456 |
-| 23 | 44,694,266,671,812,189,300 |
-| 24 | 55,706,963,914,847,605,692 |
-| 25 | 60,660,928,501,122,716,136 |
-| 26 | 57,409,618,705,401,685,824 |
-| 27 | 46,906,990,422,030,811,008 |
-| 28 | 32,806,524,058,495,076,736 |
-| 29 | 19,425,535,317,345,758,976 |
-| 30 | 9,598,770,539,973,789,696 |
-| 31 | 3,882,226,633,787,851,776 |
-| 32 | 1,250,992,386,587,593,728 |
-| 33 | 308,677,171,959,023,616 |
-| 34 | 54,736,460,177,227,776 |
-| 35 | 6,206,894,567,129,088 |
-| 36 | 337,906,275,581,952 |
+| 1 | 127 |
+| 2 | 7,586 |
+| 3 | 286,492 |
+| 4 | 7,711,501 |
+| 5 | 157,810,801 |
+| 6 | 2,556,262,306 |
+| 7 | 33,689,368,054 |
+| 8 | 368,508,449,042 |
+| 9 | 3,396,069,006,005 |
+| 10 | 26,674,995,922,838 |
+| 11 | 180,208,626,753,855 |
+| 12 | 1,054,669,324,781,816 |
+| 13 | 5,377,873,695,011,570 |
+| 14 | 24,000,612,871,896,412 |
+| 15 | 94,076,463,058,443,716 |
+| 16 | 324,744,513,626,646,005 |
+| 17 | 989,071,314,543,461,330 |
+| 18 | 2,661,067,852,801,376,936 |
+| 19 | 6,327,834,327,191,749,175 |
+| 20 | 13,297,485,823,138,801,891 |
+| 21 | 24,674,924,654,675,437,771 |
+| 22 | 40,370,900,450,035,435,954 |
+| 23 | 58,107,724,689,746,188,068 |
+| 24 | 73,351,813,159,552,670,784 |
+| 25 | 80,878,277,167,839,468,828 |
+| 26 | 77,485,316,659,290,671,040 |
+| 27 | 64,071,539,232,659,842,752 |
+| 28 | 45,337,147,352,716,219,776 |
+| 29 | 27,151,977,662,232,706,944 |
+| 30 | 13,565,723,450,339,238,912 |
+| 31 | 5,545,862,876,789,028,864 |
+| 32 | 1,805,778,497,741,285,376 |
+| 33 | 450,086,385,572,895,744 |
+| 34 | 80,595,204,908,507,136 |
+| 35 | 9,225,865,281,798,144 |
+| 36 | 506,859,413,372,928 |
 | ≥ 37 | 0 |
 
-The current registry has 52 groups, but at most 36 can be selected compatibly. Existing generator behavior clamps mutation counts above 52 to 52 and produces no rows for nonpositive counts. The count command preserves those semantics.
+The current registry has 53 groups, but at most 36 can be selected compatibly. Existing generator behavior clamps mutation counts above 53 to 53 and produces no rows for nonpositive counts. The count command preserves those semantics.
 
 ### Seed support and rule changes
 
@@ -130,7 +130,7 @@ Rule indexes match the README validation table. Operator indexes are zero-based 
 | 19 | `orderer.name.required` | 1 | Set Org1/Orderer's `name` to `" "` (whitespace only). |
 | 20 | `orderer.subdomain.required` | 0 | Set Org1/Orderer's `subdomain` to `""`. |
 | 20 | `orderer.subdomain.required` | 1 | Set Org1/Orderer's `subdomain` to `" "` (whitespace only). |
-| 21 | `orderer.name.duplicate` | 0 | Append a clone of Org1's first orderer, preserving its name and setting its exposed port to `0`. |
+| 21 | `orderer.name.duplicate` | 0 | Append a clone of Org1's first orderer, preserving its name, setting its subdomain to `orderer1`, and setting its exposed port to `0`. |
 | 22 | `orderer.port.invalid` | 0 | Set Org1/Orderer `exposePort` to `-1`. |
 | 22 | `orderer.port.invalid` | 1 | Set Org1/Orderer `exposePort` to `65536`. |
 | 23 | `orderer.internal-port.invalid` | 0 | Set Org1/Orderer `port` to `65536`. |
@@ -211,6 +211,7 @@ Rule indexes match the README validation table. Operator indexes are zero-based 
 | 51 | `policy.msp-id.out-of-scope` | 3 | Replace DefaultProfile's third organization reference with `Org1`, then add its application Signature policy `OutsideMSP` with rule `OR('Org3MSP.admin')`. |
 | 52 | `policy.sub-policy.undefined` | 0 | Add DefaultProfile channel ImplicitMeta policy `MissingChild` with rule `ANY MissingSubPolicy`. |
 | 52 | `policy.sub-policy.undefined` | 1 | Add Org1 application Signature policy `GrandchildOnly` with rule `OR('Org1MSP.admin')`, then DefaultProfile channel ImplicitMeta policy `MissingChild` with rule `ANY GrandchildOnly` (present only in a grandchild group). |
+| 53 | `orderer.subdomain.duplicate` | 0 | Append a clone of Org1's first orderer, preserving its subdomain; set the clone's name to `Orderer1` and exposed port to `0`. |
 
 ## Commands and output reference
 

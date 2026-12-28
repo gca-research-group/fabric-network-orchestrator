@@ -30,6 +30,7 @@ var bftOrderersInsufficientOperators = []MutationOperator{
 	},
 	{RuleID: validate.RuleBFTOrderersInsufficient, Description: "zero orderers even with zero fault tolerance", IncompatibleRules: []validate.RuleID{
 		validate.RuleOrdererNameRequired, validate.RuleOrdererNameDuplicate, validate.RuleOrdererSubdomainRequired,
+		validate.RuleOrdererSubdomainDuplicate,
 		validate.RuleOrdererPortInvalid, validate.RuleOrdererInternalPortInvalid, validate.RuleOrdererVersionInvalid,
 		validate.RuleExposedPortConflict,
 	}, Apply: func(node *yaml.Node) {

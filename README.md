@@ -158,7 +158,7 @@ For organisation and profile policies, see the [policy configuration reference](
 
 ## Validation Constraints
 
-FNO validates specifications before deployment using the following 52 rules. The rule ID is included in each validation error. See [the validation reference](rules.md) and [policy configuration reference](docs/policies.md) for detailed semantics.
+FNO validates specifications before deployment using the following 53 rules. The rule ID is included in each validation error. See [the validation reference](rules.md) and [policy configuration reference](docs/policies.md) for detailed semantics.
 
 | Index | Area | Rule ID | Constraint |
 | --- | --- | --- | --- |
@@ -214,6 +214,7 @@ FNO validates specifications before deployment using the following 52 rules. The
 | 50 | Policies | `policy.msp-id.undefined` | Signature policies must reference defined MSP identifiers. |
 | 51 | Policies | `policy.msp-id.out-of-scope` | Referenced MSP identifiers must belong to the policy's allowed scope. |
 | 52 | Policies | `policy.sub-policy.undefined` | ImplicitMeta subordinate policies must exist in at least one immediate child group. |
+| 53 | Orderers | `orderer.subdomain.duplicate` | Orderer subdomains must be unique within an organization. |
 
 Invalid configurations are rejected before artefacts are generated or infrastructure is provisioned.
 

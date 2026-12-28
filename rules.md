@@ -1,6 +1,6 @@
 # Configuration Validation Reference
 
-This document describes the **52 validation rules** reached by `Config` in `internal/validate/validate.go`, including the rules called through `ValidateTopologyFn` and `ValidatePolicies`. Rule IDs are defined in `internal/validate/rules.go`.
+This document describes the **53 validation rules** reached by `Config` in `internal/validate/validate.go`, including the rules called through `ValidateTopologyFn` and `ValidatePolicies`. Rule IDs are defined in `internal/validate/rules.go`.
 
 Validation collects errors and returns them with `errors.Join`; it does not stop at the first failed rule. An empty configuration collection is checked only where a rule below explicitly requires an element.
 
@@ -139,6 +139,12 @@ Only presence is checked; this rule does not validate hostname syntax or subdoma
 Nonblank orderer names must be unique within their organization. Reusing a name in another organization is accepted.
 
 **Formal:** For distinct orderers in the same organization with nonblank names, `ord₁.Name ≠ ord₂.Name`.
+
+### Duplicate Orderer Subdomain (`orderer.subdomain.duplicate`)
+
+Nonblank orderer subdomains must be unique within their organization. Reusing a subdomain in another organization is accepted.
+
+**Formal:** For distinct orderers in the same organization with nonblank subdomains, `ord₁.Subdomain ≠ ord₂.Subdomain`.
 
 ### Invalid Orderer Version (`orderer.version.invalid`)
 

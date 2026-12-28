@@ -9,6 +9,15 @@ import (
 var ordererNameDuplicateOperators = []MutationOperator{{RuleID: validate.RuleOrdererNameDuplicate, Apply: func(n *yaml.Node) {
 	orderers := organization(n, "Org1").GetValue("orderers")
 	duplicate := (*yaml.Node)(orderers.Content[0]).Clone()
+	duplicate.GetValue("subdomain").SetScalar("orderer1", yaml.StringType)
+	duplicate.GetOrCreateValue("exposePort", yaml.ScalarNode("0")).SetScalar("0", yaml.IntType)
+	orderers.Content = append(orderers.Content, (*yamlv3.Node)(duplicate))
+}}}
+
+var ordererSubdomainDuplicateOperators = []MutationOperator{{RuleID: validate.RuleOrdererSubdomainDuplicate, Apply: func(n *yaml.Node) {
+	orderers := organization(n, "Org1").GetValue("orderers")
+	duplicate := (*yaml.Node)(orderers.Content[0]).Clone()
+	duplicate.GetValue("name").SetScalar("Orderer1", yaml.StringType)
 	duplicate.GetOrCreateValue("exposePort", yaml.ScalarNode("0")).SetScalar("0", yaml.IntType)
 	orderers.Content = append(orderers.Content, (*yamlv3.Node)(duplicate))
 }}}
