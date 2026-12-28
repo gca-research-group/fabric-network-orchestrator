@@ -23,6 +23,7 @@ func NewOrderer(orderer config.Orderer, currentOrganization config.Organization,
 	environment := []*yaml.Node{
 		yaml.ScalarNode("ORDERER_GENERAL_LOGLEVEL=INFO"),
 		yaml.ScalarNode("ORDERER_GENERAL_LISTENADDRESS=0.0.0.0"),
+		yaml.ScalarNode(fmt.Sprintf("ORDERER_GENERAL_LISTENPORT=%d", orderer.Port)),
 		yaml.ScalarNode("ORDERER_GENERAL_BOOTSTRAPMETHOD=none"),
 		yaml.ScalarNode(fmt.Sprintf("ORDERER_GENERAL_LOCALMSPID=%s", membership.OrdererMSPID(currentOrganization))),
 		yaml.ScalarNode("ORDERER_GENERAL_LOCALMSPDIR=/var/hyperledger/orderer/msp"),
