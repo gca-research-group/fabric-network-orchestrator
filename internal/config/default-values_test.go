@@ -46,7 +46,7 @@ func TestDeploymentDefaultsPreserveExplicitValues(t *testing.T) {
 	org.Peers[0].Port, org.Peers[0].Version = 8051, "2.5"
 	org.Orderers[0].Port, org.Orderers[0].Version = 8050, "2.5"
 	org.CertificateAuthority.Version = "1.5.15"
-	cfg.Channels[0].Chaincodes = []Chaincode{{Name: "asset", Path: "asset", Version: "2.0"}}
+	cfg.Channels[0].Chaincodes = []Chaincode{{Name: "asset", Path: t.TempDir(), Version: "2.0"}}
 	data, err := yaml.Marshal(cfg)
 	if err != nil {
 		t.Fatal(err)
@@ -66,7 +66,7 @@ func TestDeploymentDefaultsPreserveExplicitValues(t *testing.T) {
 
 func TestMissingChaincodeVersionStillRejected(t *testing.T) {
 	cfg := getValidBaseConfig()
-	cfg.Channels[0].Chaincodes = []Chaincode{{Name: "asset", Path: "asset"}}
+	cfg.Channels[0].Chaincodes = []Chaincode{{Name: "asset", Path: t.TempDir()}}
 	data, err := yaml.Marshal(cfg)
 	if err != nil {
 		t.Fatal(err)

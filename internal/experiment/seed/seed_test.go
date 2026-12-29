@@ -1,6 +1,7 @@
 package seed
 
 import (
+	"github.com/gca-research-group/fabric-network-orchestrator/internal/experiment/testutil"
 	"reflect"
 	"strings"
 	"testing"
@@ -11,6 +12,7 @@ import (
 )
 
 func TestCompleteSeed(t *testing.T) {
+	testutil.ChaincodeDirectories(t)
 	var configuration spec.Config
 	if err := yaml.Unmarshal([]byte(YAML), &configuration); err != nil {
 		t.Fatal(err)

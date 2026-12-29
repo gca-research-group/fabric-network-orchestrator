@@ -3,6 +3,7 @@ package generator
 import (
 	"errors"
 	"fmt"
+	"github.com/gca-research-group/fabric-network-orchestrator/internal/experiment/testutil"
 	"go/ast"
 	"go/parser"
 	"go/token"
@@ -149,6 +150,7 @@ func decodeConfig(t *testing.T, node *yaml.Node) spec.Config {
 }
 
 func TestSeedIsValid(t *testing.T) {
+	testutil.ChaincodeDirectories(t)
 	configuration := decodeConfig(t, seedNode(t))
 	if err := validate.Config(configuration); err != nil {
 		t.Fatalf("seed must be valid (decoded output %q): %v", configuration.Output, err)
@@ -156,6 +158,7 @@ func TestSeedIsValid(t *testing.T) {
 }
 
 func TestMutationsThroughConfigLoader(t *testing.T) {
+	testutil.ChaincodeDirectories(t)
 	for _, group := range operators {
 		for _, operator := range group {
 			t.Run(fmt.Sprintf("%s/%d", operator.RuleID, operator.Index), func(t *testing.T) {
@@ -201,6 +204,7 @@ func assertLoadedRules(t *testing.T, node *yaml.Node, combination []MutationOper
 }
 
 func TestBundledSeedSupportsEveryOperator(t *testing.T) {
+	testutil.ChaincodeDirectories(t)
 	for _, group := range operators {
 		for index, operator := range group {
 			t.Run(fmt.Sprintf("%s/%d", operator.RuleID, index), func(t *testing.T) {
@@ -221,6 +225,7 @@ func TestBundledSeedSupportsEveryOperator(t *testing.T) {
 }
 
 func TestEveryOperatorTriggersDeclaredRule(t *testing.T) {
+	testutil.ChaincodeDirectories(t)
 	for _, group := range operators {
 		for index, operator := range group {
 			operator := operator
@@ -325,6 +330,7 @@ func TestCountCombinationsMatchesWalk(t *testing.T) {
 }
 
 func TestGenerateStreamsValidManifest(t *testing.T) {
+	testutil.ChaincodeDirectories(t)
 	outputDirectory := t.TempDir()
 	seedYAML := strings.Replace(testSeedYAML, "network: example", "network: custom-seed", 1)
 	var progress []int
@@ -449,6 +455,7 @@ func TestMutationReferenceReproducesMutation(t *testing.T) {
 }
 
 func TestGenerateFromDocumentedSample(t *testing.T) {
+	testutil.ChaincodeDirectories(t)
 	seedYAML, err := os.ReadFile(filepath.Join("..", "..", "..", "samples", "network-with-chaincode.yml"))
 	if err != nil {
 		t.Fatal(err)
@@ -464,6 +471,7 @@ func TestGenerateFromDocumentedSample(t *testing.T) {
 }
 
 func TestGenerateCountsEveryAppliedMutationOperator(t *testing.T) {
+	testutil.ChaincodeDirectories(t)
 	originalOperators := operators
 	operators = indexOperators([][]MutationOperator{{networkNameInvalidOperators[0]}, {organizationsRequiredOperators[0]}})
 	defer func() { operators = originalOperators }()
@@ -527,6 +535,7 @@ func TestGeneratedCombinationsExcludeIncompatibleRules(t *testing.T) {
 }
 
 func TestChaincodeLanguageMutationCombinesWithOtherChaincodeRules(t *testing.T) {
+	testutil.ChaincodeDirectories(t)
 	for _, other := range []validate.RuleID{
 		validate.RuleChaincodeNameRequired,
 		validate.RuleChaincodePathRequired,
@@ -558,6 +567,7 @@ func TestChaincodeLanguageMutationCombinesWithOtherChaincodeRules(t *testing.T) 
 }
 
 func TestGeneratedCombinationsTriggerEveryDeclaredRule(t *testing.T) {
+	testutil.ChaincodeDirectories(t)
 	index := 0
 	err := WalkCombinations(operators, DefaultMutationCount, incompatibilities, func(combination []MutationOperator) error {
 		node := seedNode(t)

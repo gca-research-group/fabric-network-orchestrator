@@ -1,6 +1,6 @@
 # Configuration Validation Reference
 
-This document describes the **53 validation rules** reached by `Config` in `internal/validate/validate.go`, including the rules called through `ValidateTopologyFn` and `ValidatePolicies`. Rule IDs are defined in `internal/validate/rules.go`.
+This document describes the **54 validation rules** reached by `Config` in `internal/validate/validate.go`, including the rules called through `ValidateTopologyFn` and `ValidatePolicies`. Rule IDs are defined in `internal/validate/rules.go`.
 
 Validation collects errors and returns them with `errors.Join`; it does not stop at the first failed rule. An empty configuration collection is checked only where a rule below explicitly requires an element.
 
@@ -243,6 +243,12 @@ These rules apply to each entry in each channel's `Chaincodes` list.
 The source path must be nonblank. This rule does not check existence or source contents.
 
 **Formal:** `∀ ch ∈ C.Channels, ∀ cc ∈ ch.Chaincodes, TrimSpace(cc.Path) ≠ ""`.
+
+### Invalid Chaincode Path (`chaincode.path.invalid`)
+
+Every nonblank source path must resolve to an accessible directory. Missing paths, filesystem access errors, and files are rejected. Relative paths resolve against the current working directory, matching deployment volume handling. Empty paths are handled only by `chaincode.path.required`.
+
+**Formal:** `TrimSpace(cc.Path) ≠ "" ⇒ Stat(cc.Path) succeeds ∧ Stat(cc.Path).IsDir()`.
 
 ### Empty Chaincode Version (`chaincode.version.required`)
 

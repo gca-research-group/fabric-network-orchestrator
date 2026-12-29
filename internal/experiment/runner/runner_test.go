@@ -3,6 +3,7 @@ package runner
 import (
 	"errors"
 	"fmt"
+	"github.com/gca-research-group/fabric-network-orchestrator/internal/experiment/testutil"
 	"os"
 	"path/filepath"
 	"testing"
@@ -16,6 +17,7 @@ import (
 )
 
 func TestRunChecksEveryScenario(t *testing.T) {
+	testutil.ChaincodeDirectories(t)
 	outputDirectory := t.TempDir()
 	scenarios := []generator.ScenarioRules{
 		{Scenario: "000001", Mutations: mutations(validate.RuleOrganizationsRequired)},
@@ -48,6 +50,7 @@ func TestRunChecksEveryScenario(t *testing.T) {
 }
 
 func TestRunPolicyScenarios(t *testing.T) {
+	testutil.ChaincodeDirectories(t)
 	rules := []validate.RuleID{
 		validate.RulePolicyNameInvalid, validate.RulePolicyTypeInvalid,
 		validate.RulePolicyTypeUnsupported,
@@ -79,6 +82,7 @@ func TestRunPolicyScenarios(t *testing.T) {
 }
 
 func TestRunEveryMutationVariant(t *testing.T) {
+	testutil.ChaincodeDirectories(t)
 	directory := t.TempDir()
 	generated, err := generator.Generate([]byte(seed.YAML), 1, directory, nil)
 	if err != nil {

@@ -3,12 +3,14 @@ package config_test
 import (
 	"github.com/gca-research-group/fabric-network-orchestrator/internal/config"
 	"github.com/gca-research-group/fabric-network-orchestrator/internal/experiment/seed"
+	"github.com/gca-research-group/fabric-network-orchestrator/internal/experiment/testutil"
 	"github.com/gca-research-group/fabric-network-orchestrator/internal/spec"
 	"github.com/gca-research-group/fabric-network-orchestrator/internal/validate"
 	"testing"
 )
 
 func TestConsolidatedRulesThroughConfigValidation(t *testing.T) {
+	testutil.ChaincodeDirectories(t)
 	for _, tc := range []struct {
 		name   string
 		rule   validate.RuleID

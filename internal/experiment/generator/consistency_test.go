@@ -3,6 +3,7 @@ package generator
 import (
 	"fmt"
 	"github.com/gca-research-group/fabric-network-orchestrator/internal/config"
+	"github.com/gca-research-group/fabric-network-orchestrator/internal/experiment/testutil"
 	"github.com/gca-research-group/fabric-network-orchestrator/internal/validate"
 	"github.com/gca-research-group/fabric-network-orchestrator/internal/yaml"
 	yamlv3 "gopkg.in/yaml.v3"
@@ -27,6 +28,7 @@ func seedWithAdditionalOrderer(t *testing.T) *yaml.Node {
 	return n
 }
 func TestTopologyOperatorsWithMultipleOrderingOrganizations(t *testing.T) {
+	testutil.ChaincodeDirectories(t)
 	for _, m := range []ScenarioMutation{{Rule: validate.RuleProfileOrderersRequired}, {Rule: validate.RuleOrganizationOrdererPoliciesInvalid}, {Rule: validate.RuleBFTOrderersInsufficient, OperatorIndex: 2}} {
 		t.Run(string(m.Rule), func(t *testing.T) {
 			n := seedWithAdditionalOrderer(t)
@@ -37,6 +39,7 @@ func TestTopologyOperatorsWithMultipleOrderingOrganizations(t *testing.T) {
 	}
 }
 func TestOperatorsAvoidIndependentSideEffects(t *testing.T) {
+	testutil.ChaincodeDirectories(t)
 	for _, rule := range []validate.RuleID{validate.RuleOrdererNameDuplicate, validate.RuleOrdererSubdomainDuplicate, validate.RuleOrganizationOrdererPoliciesInvalid} {
 		t.Run(string(rule), func(t *testing.T) {
 			n := seedNode(t)
@@ -56,6 +59,7 @@ func TestOperatorsAvoidIndependentSideEffects(t *testing.T) {
 }
 
 func TestGenerateRejectsUnsupportedSeedBeforeWritingCorpus(t *testing.T) {
+	testutil.ChaincodeDirectories(t)
 	n := seedNode(t)
 	organization(n.Document(), "Org1").GetValue("name").SetScalar("OtherOrg", yaml.StringType)
 	refs := profile(n.Document(), "DefaultProfile").GetValue("organizations")
@@ -75,6 +79,7 @@ func TestGenerateRejectsUnsupportedSeedBeforeWritingCorpus(t *testing.T) {
 }
 
 func TestSeedPreflightWithMultipleOrderingOrganizations(t *testing.T) {
+	testutil.ChaincodeDirectories(t)
 	if err := checkSeedOperators(seedWithAdditionalOrderer(t)); err != nil {
 		t.Fatal(err)
 	}
@@ -89,6 +94,7 @@ func TestRemovedRequiredRulesAreNotReplayable(t *testing.T) {
 }
 
 func TestPortCollisionOperatorWithUnsetSeedPorts(t *testing.T) {
+	testutil.ChaincodeDirectories(t)
 	n := seedNode(t)
 	for _, org := range []string{"Org1", "Org2"} {
 		peer(n.Document(), org, "Peer0").GetValue("exposePort").SetScalar("0", yaml.IntType)
@@ -99,6 +105,7 @@ func TestPortCollisionOperatorWithUnsetSeedPorts(t *testing.T) {
 }
 
 func TestBFTBoundaryOperatorWithLargerGlobalTopology(t *testing.T) {
+	testutil.ChaincodeDirectories(t)
 	n := seedWithAdditionalOrderer(t)
 	os := organization(n.Document(), "Org1").GetValue("orderers")
 	for i := 1; i < 5; i++ {
@@ -125,6 +132,7 @@ func TestBFTBoundaryOperatorWithLargerGlobalTopology(t *testing.T) {
 }
 
 func TestLanguageOperatorWhenOptionalLanguageIsOmitted(t *testing.T) {
+	testutil.ChaincodeDirectories(t)
 	seed := strings.Replace(testSeedYAML, "        language:\n          name: golang\n", "", 1)
 	n, err := yaml.FromBytes([]byte(seed))
 	if err != nil {

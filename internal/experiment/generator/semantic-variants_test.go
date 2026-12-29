@@ -1,6 +1,7 @@
 package generator
 
 import (
+	"github.com/gca-research-group/fabric-network-orchestrator/internal/experiment/testutil"
 	"testing"
 
 	"github.com/gca-research-group/fabric-network-orchestrator/internal/config"
@@ -63,6 +64,7 @@ func TestVariantIncompatibilitiesAreSymmetricAndSelective(t *testing.T) {
 }
 
 func TestBFTBoundaryVariantAcceptsFourthOrderer(t *testing.T) {
+	testutil.ChaincodeDirectories(t)
 	node := seedNode(t)
 	bftOrderersInsufficientOperators[2].Apply(node.Document())
 	assertLoadedRules(t, node, []MutationOperator{{RuleID: validate.RuleBFTOrderersInsufficient}})
@@ -78,6 +80,7 @@ func TestBFTBoundaryVariantAcceptsFourthOrderer(t *testing.T) {
 }
 
 func TestGrandchildVariantAcceptsImmediateChildPolicy(t *testing.T) {
+	testutil.ChaincodeDirectories(t)
 	node := seedNode(t)
 	operator, found := FindMutationOperator(ScenarioMutation{Rule: validate.RulePolicySubPolicyUndefined, OperatorIndex: 1})
 	if !found {

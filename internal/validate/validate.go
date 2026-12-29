@@ -57,6 +57,7 @@ func Config(configuration spec.Config) error {
 		for i, chaincode := range channel.Chaincodes {
 			collect(EmptyChaincodeNameFn(chaincode, i))
 			collect(EmptyChaincodePathFn(chaincode, i))
+			collect(InvalidChaincodePathFn(chaincode))
 			collect(EmptyChaincodeVersionFn(chaincode, i))
 			collect(UnsupportedChaincodeLanguageFn(chaincode))
 			collect(DuplicateChaincodeNameFn(chaincode, channel.Name, chaincodeNames))

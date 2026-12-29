@@ -63,6 +63,7 @@ var operators = indexOperators(append(policyOperators, [][]MutationOperator{
 	ordererSubdomainRequiredOperators,
 	ordererPortInvalidOperators,
 	chaincodePathRequiredOperators,
+	chaincodePathInvalidOperators,
 	chaincodeVersionRequiredOperators,
 	chaincodeLanguageUnsupportedOperators,
 	channelProfileRequiredOperators,
@@ -108,6 +109,7 @@ func FindMutationOperator(mutation ScenarioMutation) (MutationOperator, bool) {
 }
 
 var incompatibilities = IncompatibilityPolicy{
+	validate.RuleChaincodePathInvalid: {validate.RuleChaincodePathRequired},
 	// Renaming Org2 to Org1 makes Org2MSP undefined instead of out of scope.
 	validate.RulePolicyMSPOutOfScope: {validate.RuleOrganizationNameDuplicate},
 	validate.RuleConsensusTypeInvalid: {

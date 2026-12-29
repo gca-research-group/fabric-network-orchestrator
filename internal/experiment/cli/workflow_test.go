@@ -2,6 +2,7 @@ package cli
 
 import (
 	"bytes"
+	"github.com/gca-research-group/fabric-network-orchestrator/internal/experiment/testutil"
 	"os"
 	"path/filepath"
 	"strings"
@@ -32,6 +33,7 @@ func TestCommandHelpAndErrors(t *testing.T) {
 
 func TestSeedGeneration(t *testing.T) {
 	t.Chdir(t.TempDir())
+	testutil.ChaincodeDirectories(t)
 	if err := run([]string{"seed", "generate"}, &strings.Builder{}); err != nil {
 		t.Fatal(err)
 	}
@@ -63,6 +65,7 @@ func TestSeedGeneration(t *testing.T) {
 }
 
 func TestSeparateWorkflow(t *testing.T) {
+	testutil.ChaincodeDirectories(t)
 	directory := t.TempDir()
 	seedPath := filepath.Join(directory, "seed.yaml")
 	if err := run([]string{"seed", "generate", "--output", seedPath}, &strings.Builder{}); err != nil {

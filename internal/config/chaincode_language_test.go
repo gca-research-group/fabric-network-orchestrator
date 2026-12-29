@@ -10,7 +10,7 @@ import (
 
 func TestChaincodeLanguageDefault(t *testing.T) {
 	cfg := getValidBaseConfig()
-	cfg.Channels[0].Chaincodes = []Chaincode{{Name: "Asset", Path: "asset", Version: "1.0"}}
+	cfg.Channels[0].Chaincodes = []Chaincode{{Name: "Asset", Path: t.TempDir(), Version: "1.0"}}
 	data, err := yaml.Marshal(cfg)
 	if err != nil {
 		t.Fatal(err)
@@ -26,7 +26,7 @@ func TestChaincodeLanguageDefault(t *testing.T) {
 
 func TestUnsupportedChaincodeLanguageOnLoad(t *testing.T) {
 	cfg := getValidBaseConfig()
-	cfg.Channels[0].Chaincodes = []Chaincode{{Name: "Asset", Path: "asset", Version: "1.0", Language: Language{Name: "python"}}}
+	cfg.Channels[0].Chaincodes = []Chaincode{{Name: "Asset", Path: t.TempDir(), Version: "1.0", Language: Language{Name: "python"}}}
 	data, err := yaml.Marshal(cfg)
 	if err != nil {
 		t.Fatal(err)
@@ -39,7 +39,7 @@ func TestUnsupportedChaincodeLanguageOnLoad(t *testing.T) {
 
 func TestLegacyLanguageVersionIsIgnored(t *testing.T) {
 	cfg := getValidBaseConfig()
-	cfg.Channels[0].Chaincodes = []Chaincode{{Name: "Asset", Path: "asset", Version: "1.0", Language: Language{Name: spec.LanguageGo}}}
+	cfg.Channels[0].Chaincodes = []Chaincode{{Name: "Asset", Path: t.TempDir(), Version: "1.0", Language: Language{Name: spec.LanguageGo}}}
 	data, err := yaml.Marshal(cfg)
 	if err != nil {
 		t.Fatal(err)

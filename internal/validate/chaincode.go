@@ -3,6 +3,7 @@ package validate
 import (
 	"fmt"
 	"github.com/gca-research-group/fabric-network-orchestrator/internal/spec"
+	"os"
 	"strings"
 )
 
@@ -27,6 +28,20 @@ func EmptyChaincodePathFn(chaincode spec.Chaincode, index int) error {
 		return &ValidationError{RuleID: RuleChaincodePathRequired, Rule: "Empty Chaincode Path", Detail: fmt.Sprintf("path of the chaincode %d is empty", index)}
 	}
 
+	return nil
+}
+
+func InvalidChaincodePathFn(chaincode spec.Chaincode) error {
+	if strings.TrimSpace(chaincode.Path) == "" {
+		return nil
+	}
+	info, err := os.Stat(chaincode.Path)
+	if err != nil {
+		return validationError(RuleChaincodePathInvalid, "Invalid Chaincode Path", fmt.Sprintf("path %q of chaincode %s cannot be accessed: %v", chaincode.Path, chaincode.Name, err))
+	}
+	if !info.IsDir() {
+		return validationError(RuleChaincodePathInvalid, "Invalid Chaincode Path", fmt.Sprintf("path %q of chaincode %s must be a directory", chaincode.Path, chaincode.Name))
+	}
 	return nil
 }
 

@@ -155,7 +155,7 @@ func TestInvalidConfigurations(t *testing.T) {
 			name: "Chaincode name empty",
 			modify: func(c *Config) {
 				c.Channels[0].Chaincodes = []Chaincode{
-					{Path: "some/path", Version: "1.0"},
+					{Path: t.TempDir(), Version: "1.0"},
 				}
 			},
 			expectError: formatError("chaincode.name.required", "Empty Chaincode Name", "name of the chaincode 0 is empty"),
@@ -173,7 +173,7 @@ func TestInvalidConfigurations(t *testing.T) {
 			name: "Chaincode version empty",
 			modify: func(c *Config) {
 				c.Channels[0].Chaincodes = []Chaincode{
-					{Name: "mycc", Path: "some/path"},
+					{Name: "mycc", Path: t.TempDir()},
 				}
 			},
 			expectError: formatError("chaincode.version.required", "Empty Chaincode Version", "version of the chaincode 0 is empty"),

@@ -28,6 +28,13 @@ var chaincodePathRequiredOperators = []MutationOperator{{
 	scalarVariant(validate.RuleChaincodePathRequired, "whitespace-only value", " ", yaml.StringType, func(n *yaml.Node) *yaml.Node { return chaincode(n, "defaultchannel", "Asset").GetValue("path") }),
 }
 
+var chaincodePathInvalidOperators = []MutationOperator{{
+	RuleID: validate.RuleChaincodePathInvalid,
+	Apply: func(node *yaml.Node) {
+		chaincode(node, "defaultchannel", "Asset").GetValue("path").SetScalar("invalid\x00path", yaml.StringType)
+	},
+}}
+
 var chaincodeVersionRequiredOperators = []MutationOperator{{
 	RuleID: validate.RuleChaincodeVersionRequired,
 	Apply: func(node *yaml.Node) {

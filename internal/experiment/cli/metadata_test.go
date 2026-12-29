@@ -3,6 +3,7 @@ package cli
 import (
 	"encoding/json"
 	"errors"
+	"github.com/gca-research-group/fabric-network-orchestrator/internal/experiment/testutil"
 	"io"
 	"os"
 	"path/filepath"
@@ -45,6 +46,7 @@ func checkFinished(t *testing.T, record *phaseMetadata, status string) {
 
 func TestMetadataLifecycle(t *testing.T) {
 	t.Chdir(t.TempDir())
+	testutil.ChaincodeDirectories(t)
 	writeFile(t, "seed.yaml", []byte(seed.YAML))
 	args := []string{"generate", "--seed", "seed.yaml", "--mutation-count", "1", "--output", "corpus", "--progress-interval", "7"}
 	var output strings.Builder
@@ -92,6 +94,7 @@ func TestMetadataLifecycle(t *testing.T) {
 
 func TestMetadataRecordsFailuresAndDefaults(t *testing.T) {
 	t.Chdir(t.TempDir())
+	testutil.ChaincodeDirectories(t)
 	err := run([]string{"generate", "--seed", "missing.yaml"}, io.Discard)
 	if err == nil {
 		t.Fatal("expected unreadable seed")
@@ -146,6 +149,7 @@ func TestMalformedMetadataPreserved(t *testing.T) {
 
 func TestInvalidArgumentsDoNotCreateMetadata(t *testing.T) {
 	t.Chdir(t.TempDir())
+	testutil.ChaincodeDirectories(t)
 	for _, args := range [][]string{{"generate"}, {"generate", "--seed="}, {"generate", "--seed", "seed.yaml", "--progress-interval", "0"}, {"validate", "--progress-interval", "-1"}, {"generate", "--seed", "seed.yaml", "--mutation-count", "invalid"}} {
 		if err := run(args, io.Discard); err == nil {
 			t.Fatalf("expected error: %v", args)

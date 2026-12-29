@@ -12,7 +12,7 @@ func TestCountWithoutSeedOrFiles(t *testing.T) {
 	if err := run([]string{"count"}, &output); err != nil {
 		t.Fatal(err)
 	}
-	for _, row := range []string{"0\t0\n", "1\t126\n", "2\t7465\n", "3\t279524\n", "52\t0\n"} {
+	for _, row := range []string{"0\t0\n", "1\t128\n", "2\t7711\n", "3\t293828\n", "52\t0\n"} {
 		if !strings.Contains(output.String(), row) {
 			t.Fatalf("missing %q in %s", row, output.String())
 		}

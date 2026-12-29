@@ -25,6 +25,7 @@ const (
 	RuleOrdererSubdomainDuplicate          RuleID = "orderer.subdomain.duplicate"
 	RuleChaincodeNameRequired              RuleID = "chaincode.name.required"
 	RuleChaincodePathRequired              RuleID = "chaincode.path.required"
+	RuleChaincodePathInvalid               RuleID = "chaincode.path.invalid"
 	RuleChaincodeVersionRequired           RuleID = "chaincode.version.required"
 	RuleChaincodeNameDuplicate             RuleID = "chaincode.name.duplicate"
 	RuleChaincodeLanguageUnsupported       RuleID = "chaincode.language.unsupported"
